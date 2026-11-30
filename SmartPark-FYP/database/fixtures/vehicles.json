@@ -1,0 +1,8 @@
+{
+  "notice": "Local demonstration vehicles. Not inserted.",
+  "vehicles": [
+    { "id": "vehicle-car-1", "userId": "user-driver-local", "plateNumber": "DEMO-1001", "type": "car" },
+    { "id": "vehicle-moto-1", "userId": "user-driver-local", "plateNumber": "DEMO-2001", "type": "motorcycle" },
+    { "id": "vehicle-car-2", "userId": "user-driver-two-local", "plateNumber": "DEMO-1002", "type": "car" }
+  ]
+}

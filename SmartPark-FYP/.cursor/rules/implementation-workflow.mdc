@@ -1,0 +1,13 @@
+---
+description: Order of work for SmartPark phases
+alwaysApply: true
+---
+
+# Implementation workflow
+
+- Preserve existing files. Inspect before replacing an implementation.
+- Implement one module at a time, behind the current fail-closed checks.
+- Update IMPLEMENTATION_STATUS.md when a behaviour becomes real.
+- Run static analysis after meaningful changes.
+- Ask before adding a package, a database, or a hosted service.
+- Final UI waits for the design reference.

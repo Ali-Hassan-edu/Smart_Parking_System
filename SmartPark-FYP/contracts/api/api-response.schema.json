@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/api-response.schema.json",
+  "title": "ApiResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["success"],
+  "properties": {
+    "success": { "type": "boolean" },
+    "data": {},
+    "error": { "$ref": "error-response.schema.json#/$defs/error" }
+  }
+}

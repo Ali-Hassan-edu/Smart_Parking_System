@@ -1,0 +1,3 @@
+class SessionToken {
+  String? value;
+}

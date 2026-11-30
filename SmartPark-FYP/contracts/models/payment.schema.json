@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/payment.schema.json",
+  "title": "Payment",
+  "description": "Amounts are integer minor currency units. Phase 1 does not process payments.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "sessionId", "walletId", "amountMinor", "currency", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "sessionId": { "type": "string" },
+    "walletId": { "type": "string" },
+    "amountMinor": { "type": "integer", "minimum": 0 },
+    "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+    "status": { "enum": ["pending", "completed", "failed", "refunded"] }
+  }
+}

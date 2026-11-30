@@ -1,0 +1,38 @@
+{
+  "name": "smartpark-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SmartPark API. Authentication, bookings, and the sensor gateway are implemented and covered by the foundation tests.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "lint": "eslint src tests",
+    "check": "node ../scripts/check_backend_syntax.mjs",
+    "seed": "node src/seeds/run.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "express-validator": "^7.3.2",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.1",
+    "node-cron": "^4.6.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0",
+    "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2"
+  }
+}

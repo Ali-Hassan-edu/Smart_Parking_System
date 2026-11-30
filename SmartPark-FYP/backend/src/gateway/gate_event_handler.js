@@ -1,0 +1,6 @@
+export function applyGateEvent() {
+  throw Object.assign(new Error('Gate authorization is not implemented in Phase 1. Confirmed parking state is unchanged.'), {
+    statusCode: 501,
+    code: 'NOT_IMPLEMENTED',
+  });
+}

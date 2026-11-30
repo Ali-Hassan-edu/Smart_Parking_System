@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/gate-event.schema.json",
+  "title": "GateEventPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["gateId", "action"],
+  "properties": {
+    "gateId": { "type": "string" },
+    "action": { "enum": ["authorize", "open", "close"] },
+    "ticketCode": { "type": "string" }
+  }
+}

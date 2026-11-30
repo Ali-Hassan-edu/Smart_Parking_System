@@ -1,0 +1,13 @@
+---
+description: How to add tests without pretending unfinished work passes
+globs: "{apps/smartpark/test/**/*.dart,apps/smartpark/integration_test/**/*.dart,backend/tests/**/*.js}"
+alwaysApply: false
+---
+
+# Testing
+
+- Test behaviour that exists. Skip a future rule with an explicit TODO.
+- Do not write a test that passes by expecting true.
+- Keep monetary assertions in minor units.
+- Drive the simulation clock from the test.
+- Run flutter analyze and the relevant test command after a behaviour change.

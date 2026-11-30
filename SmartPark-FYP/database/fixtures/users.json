@@ -1,0 +1,33 @@
+{
+  "notice": "Local demonstration records only. These are not production credentials and have not been inserted into a database.",
+  "users": [
+    {
+      "id": "user-admin-local",
+      "email": "admin.local@smartpark.test",
+      "fullName": "Local Admin",
+      "role": "administrator",
+      "password": "local-demo-only-not-a-real-password"
+    },
+    {
+      "id": "user-operator-local",
+      "email": "operator.local@smartpark.test",
+      "fullName": "Local Operator",
+      "role": "operator",
+      "password": "local-demo-only-not-a-real-password"
+    },
+    {
+      "id": "user-driver-local",
+      "email": "driver.local@smartpark.test",
+      "fullName": "Local Driver",
+      "role": "driver",
+      "password": "local-demo-only-not-a-real-password"
+    },
+    {
+      "id": "user-driver-two-local",
+      "email": "driver.two.local@smartpark.test",
+      "fullName": "Second Local Driver",
+      "role": "driver",
+      "password": "local-demo-only-not-a-real-password"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/booking.schema.json",
+  "title": "Booking",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "userId", "vehicleId", "facilityId", "slotId", "status", "scheduledArrivalAt", "scheduledDepartureAt"],
+  "properties": {
+    "id": { "type": "string" },
+    "userId": { "type": "string" },
+    "vehicleId": { "type": "string" },
+    "facilityId": { "type": "string" },
+    "slotId": { "type": "string" },
+    "status": { "enum": ["pending", "confirmed", "cancelled", "expired", "completed"] },
+    "scheduledArrivalAt": { "type": "string", "format": "date-time" },
+    "scheduledDepartureAt": { "type": "string", "format": "date-time" },
+    "holdMinutes": { "type": "integer", "const": 15 }
+  }
+}

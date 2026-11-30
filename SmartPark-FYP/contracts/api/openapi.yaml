@@ -1,0 +1,55 @@
+openapi: 3.1.0
+info:
+  title: SmartPark API
+  version: 0.1.0
+  description: |
+    Phase 1 skeleton. GET /health is implemented.
+    Public authentication routes respond with HTTP 501 and success false.
+    Every other business route is fail-closed with HTTP 401 until authentication
+    and authorization are implemented. Unimplemented handlers must not report success.
+servers:
+  - url: http://localhost:5000
+    description: Local development
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Process health
+      responses:
+        '200':
+          description: The API process is running. This does not mean MongoDB is connected.
+  /api/auth/login:
+    post:
+      operationId: login
+      summary: Not implemented
+      responses:
+        '501':
+          description: Authentication is not implemented.
+  /api/bookings:
+    get:
+      operationId: listBookings
+      summary: Fail closed
+      responses:
+        '401':
+          description: Authentication middleware denies the request.
+  /api/gateway/events:
+    post:
+      operationId: receiveDeviceEvent
+      summary: Validate an event envelope without accepting it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../events/simulation-event.schema.json'
+      responses:
+        '400':
+          description: The envelope is structurally invalid.
+        '501':
+          description: A valid envelope is not accepted and does not change parking state.
+components:
+  schemas:
+    ErrorResponse:
+      $ref: './error-response.schema.json'
+    SimulationEvent:
+      $ref: '../events/simulation-event.schema.json'

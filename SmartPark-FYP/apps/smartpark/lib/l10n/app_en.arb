@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "SmartPark",
+  "@appTitle": {
+    "description": "Application title"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "notice": "Sample pricing only. Charges are not calculated in Phase 1. Amounts are integer minor units.",
+  "rules": [
+    {
+      "id": "price-standard",
+      "facilityId": "demo-facility",
+      "hourlyRateMinor": 200,
+      "currency": "USD",
+      "peakMultiplierBasisPoints": 15000,
+      "peakHoursUtc": [7, 8, 9, 16, 17, 18]
+    }
+  ]
+}

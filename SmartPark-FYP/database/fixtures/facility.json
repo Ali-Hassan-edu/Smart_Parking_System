@@ -1,0 +1,28 @@
+{
+  "notice": "Local six-bay demonstration facility. Not inserted. Overlap prevention is not implemented.",
+  "facility": {
+    "id": "demo-facility",
+    "name": "SmartPark Demonstration Lot",
+    "address": "Local campus lot"
+  },
+  "bays": [
+    { "code": "A-01", "slotType": "car" },
+    { "code": "A-02", "slotType": "car" },
+    { "code": "A-03", "slotType": "car" },
+    { "code": "A-04", "slotType": "car" },
+    { "code": "B-01", "slotType": "motorcycle" },
+    { "code": "B-02", "slotType": "motorcycle" }
+  ],
+  "gates": [
+    { "id": "gate-entry", "code": "ENTRY", "direction": "entry" },
+    { "id": "gate-exit", "code": "EXIT", "direction": "exit" }
+  ],
+  "sensors": [
+    { "id": "sensor-a-01", "slotCode": "A-01" },
+    { "id": "sensor-a-02", "slotCode": "A-02" },
+    { "id": "sensor-a-03", "slotCode": "A-03" },
+    { "id": "sensor-a-04", "slotCode": "A-04" },
+    { "id": "sensor-b-01", "slotCode": "B-01" },
+    { "id": "sensor-b-02", "slotCode": "B-02" }
+  ]
+}

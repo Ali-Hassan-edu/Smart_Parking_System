@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/sensor-reading.schema.json",
+  "title": "SensorReadingPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slotId", "occupied"],
+  "properties": {
+    "slotId": { "type": "string" },
+    "occupied": { "type": "boolean" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+  }
+}

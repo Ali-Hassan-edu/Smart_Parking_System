@@ -1,0 +1,11 @@
+import 'package:flutter/material.dart';
+import 'package:smartpark/shared/widgets/common/placeholder_screen.dart';
+
+class AdminRolesScreen extends StatelessWidget {
+  const AdminRolesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const PlaceholderScreen(feature: 'Roles', title: 'Roles');
+  }
+}

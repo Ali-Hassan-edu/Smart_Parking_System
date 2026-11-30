@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "SmartPark Phase 1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:5000/health"
+      },
+      "event": []
+    },
+    {
+      "name": "Login is not implemented",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"driver.local@smartpark.test\",\"password\":\"local-demo-only-not-a-real-password\"}"
+        },
+        "url": "http://localhost:5000/api/auth/login"
+      }
+    },
+    {
+      "name": "Bookings are denied",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:5000/api/bookings"
+      }
+    }
+  ]
+}

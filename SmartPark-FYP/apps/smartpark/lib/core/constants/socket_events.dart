@@ -1,0 +1,28 @@
+abstract final class SocketEvents {
+  static const slotUpdated = 'slot.updated';
+  static const bookingCreated = 'booking.created';
+  static const bookingCancelled = 'booking.cancelled';
+  static const bookingExpired = 'booking.expired';
+  static const bookingCheckedIn = 'booking.checked_in';
+  static const sessionStarted = 'session.started';
+  static const sessionUpdated = 'session.updated';
+  static const sessionCompleted = 'session.completed';
+  static const gateAuthorized = 'gate.authorized';
+  static const gateOpened = 'gate.opened';
+  static const gateClosed = 'gate.closed';
+  static const sensorReading = 'sensor.reading';
+  static const sensorHeartbeat = 'sensor.heartbeat';
+  static const sensorOffline = 'sensor.offline';
+  static const sensorStuck = 'sensor.stuck';
+  static const sensorRecalibrated = 'sensor.recalibrated';
+  static const paymentCompleted = 'payment.completed';
+  static const paymentFailed = 'payment.failed';
+  static const parkingFull = 'parking.full';
+  static const notificationCreated = 'notification.created';
+  static const simulationStarted = 'simulation.started';
+  static const simulationPaused = 'simulation.paused';
+  static const simulationResumed = 'simulation.resumed';
+  static const simulationReset = 'simulation.reset';
+  static const simulationEventQueued = 'simulation.event_queued';
+  static const simulationEventReplayed = 'simulation.event_replayed';
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/parking-slot.schema.json",
+  "title": "ParkingSlot",
+  "description": "Commercial status, physical occupancy, and sensor health are separate fields.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "facilityId", "code", "slotType", "commercialStatus", "occupancyStatus", "sensorHealthStatus"],
+  "properties": {
+    "id": { "type": "string" },
+    "facilityId": { "type": "string" },
+    "code": { "type": "string" },
+    "slotType": { "enum": ["car", "motorcycle", "ev", "accessible", "vip"] },
+    "commercialStatus": { "enum": ["available", "reserved", "unavailable", "outOfService"] },
+    "occupancyStatus": { "enum": ["empty", "occupied", "unknown"] },
+    "sensorHealthStatus": { "enum": ["healthy", "degraded", "offline", "stuck", "unknown"] }
+  }
+}

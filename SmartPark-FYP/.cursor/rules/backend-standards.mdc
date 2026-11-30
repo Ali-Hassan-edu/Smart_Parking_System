@@ -1,0 +1,14 @@
+---
+description: Express module conventions and fail-closed defaults
+globs: backend/**/*.js
+alwaysApply: false
+---
+
+# Backend standards
+
+- Use ES modules.
+- One module folder owns its model, repository, service, controller, routes, validation, and constants.
+- Unimplemented operations return HTTP 501 with success false.
+- Authentication and authorization stay fail-closed until they are actually implemented.
+- Do not schedule a job that is still a placeholder.
+- Do not log secrets.

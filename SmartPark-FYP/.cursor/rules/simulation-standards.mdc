@@ -1,0 +1,15 @@
+---
+description: Virtual device rules for the simulator and gateway
+globs: "{apps/smartpark/lib/features/simulation/**/*.dart,backend/src/gateway/**/*.js,backend/src/simulator/**/*.js}"
+alwaysApply: false
+---
+
+# Simulation standards
+
+- No physical hardware and no game engine.
+- Reservation status, occupancy, and sensor health are separate.
+- Three matching readings will confirm occupancy later. Do not skip that rule.
+- A sensor fault must not free an occupied bay.
+- Gate animation waits for backend authorization.
+- Offline events keep ids, timestamps, and sequence numbers.
+- Time in tests comes from SimulationClock, not the wall clock.

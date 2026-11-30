@@ -1,0 +1,14 @@
+---
+description: Dart and Flutter conventions for SmartPark
+globs: apps/smartpark/**/*.dart
+alwaysApply: false
+---
+
+# Flutter standards
+
+- snake_case files and directories. PascalCase classes.
+- Reuse shared widgets instead of copying a control into a feature.
+- Do not import dart:io or sqflite from web-safe libraries. Use the storage factory.
+- Do not register asset paths that have no file.
+- Keep the screen gallery behind the release conditional export.
+- Run dart format and flutter analyze after meaningful Dart edits.

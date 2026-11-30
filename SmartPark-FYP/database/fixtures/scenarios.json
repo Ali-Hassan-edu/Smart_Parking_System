@@ -1,0 +1,23 @@
+{
+  "notice": "Scenario names reserved for later tests. None of these run in Phase 1.",
+  "scenarios": [
+    "normal_parking",
+    "vehicle_entry",
+    "vehicle_exit",
+    "walk_in",
+    "full_capacity",
+    "booking_conflict",
+    "no_show",
+    "overstay",
+    "invalid_ticket",
+    "false_reading",
+    "noisy_sensor",
+    "offline_sensor",
+    "stuck_sensor",
+    "delayed_heartbeat",
+    "offline_connection",
+    "event_replay",
+    "duplicate_event",
+    "payment_failure"
+  ]
+}

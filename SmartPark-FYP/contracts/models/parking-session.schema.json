@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://smartpark.local/schemas/parking-session.schema.json",
+  "title": "ParkingSession",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "vehicleId", "slotId", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "bookingId": { "type": ["string", "null"] },
+    "vehicleId": { "type": "string" },
+    "slotId": { "type": "string" },
+    "status": { "enum": ["pending", "active", "completed", "overstay"] },
+    "enteredAt": { "type": ["string", "null"], "format": "date-time" },
+    "exitedAt": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

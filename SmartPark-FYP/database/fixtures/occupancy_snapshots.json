@@ -1,0 +1,8 @@
+{
+  "notice": "Synthetic historical averages for a future weekday/hour prediction. Not measured data and not inserted.",
+  "snapshots": [
+    { "facilityId": "demo-facility", "weekday": 1, "hour": 9, "occupiedCount": 4, "capacity": 6 },
+    { "facilityId": "demo-facility", "weekday": 1, "hour": 14, "occupiedCount": 3, "capacity": 6 },
+    { "facilityId": "demo-facility", "weekday": 3, "hour": 18, "occupiedCount": 5, "capacity": 6 }
+  ]
+}

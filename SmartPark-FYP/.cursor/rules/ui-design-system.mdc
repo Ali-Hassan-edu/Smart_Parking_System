@@ -1,0 +1,14 @@
+---
+description: SmartPark visual tokens until Stitch screens arrive
+globs: apps/smartpark/lib/**/*.dart
+alwaysApply: false
+---
+
+# UI design system
+
+- Material 3, with the tokens in lib/core/theme.
+- Light primary #172B3A and accent #147D78. Status colors stay available, reserved, occupied, offline, and special.
+- Radii are 16 for cards, 12 for buttons, and 10 for inputs.
+- Use the platform font until Inter files exist.
+- Do not replace a placeholder screen with a final layout unless a file in design/google_stitch is the reference.
+- Map a design onto the existing screen class. Do not invent a second screen.

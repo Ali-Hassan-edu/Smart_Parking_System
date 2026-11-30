@@ -1,0 +1,14 @@
+---
+description: Fail-closed auth, local secrets, and simulated payments
+alwaysApply: true
+---
+
+# Security
+
+- No hardcoded secrets. JWT_SECRET stays empty in the example env file.
+- Do not commit a .env file.
+- Protected routes deny access when auth is not implemented.
+- The screen gallery and the preview role switch are not authorization.
+- Payments are simulated wallet entries only.
+- Socket rooms, when they exist, must be authenticated and facility-specific.
+- Debug cleartext is limited to the local API hosts. Do not enable it for release.
