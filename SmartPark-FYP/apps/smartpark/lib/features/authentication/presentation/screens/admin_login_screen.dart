@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/enums/user_role.dart';
 import 'package:smartpark/core/routing/auth_guard.dart';
+import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/authentication/domain/entities/login_credentials.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
@@ -53,7 +54,14 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authSessionControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Administrator login')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => context.go(RoutePaths.login),
+          icon: const Icon(Icons.arrow_back),
+        ),
+        title: const Text('Administrator login'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [

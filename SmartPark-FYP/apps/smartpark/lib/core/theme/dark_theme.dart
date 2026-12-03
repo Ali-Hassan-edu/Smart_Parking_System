@@ -30,7 +30,7 @@ ThemeData buildDarkTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.darkAccent,
         foregroundColor: AppColors.darkBackground,
-        minimumSize: const Size.fromHeight(48),
+        minimumSize: const Size(48, 48),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppDimensions.buttonRadius),
         ),

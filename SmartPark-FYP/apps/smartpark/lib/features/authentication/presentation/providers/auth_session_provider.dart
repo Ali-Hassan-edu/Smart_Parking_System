@@ -21,7 +21,7 @@ final registerAccountProvider = Provider<RegisterAccount>((ref) {
 
 final authSessionRepositoryProvider = Provider<AuthSessionRepository>((ref) {
   return AuthSessionRepositoryImpl(
-    remote: AuthSessionRemoteDataSource(ref.watch(apiClientProvider)),
+    remote: const AuthSessionRemoteDataSource(),
     local: AuthSessionLocalDataSource(ref.watch(secureStorageProvider)),
   );
 });
@@ -69,6 +69,15 @@ class AuthSessionController extends Notifier<AuthSessionState> {
     await ref.read(authSessionRepositoryProvider).logout();
     ref.read(sessionTokenProvider).value = null;
     state = const AuthSessionState();
+  }
+
+  Future<String?> sendPasswordReset(String email) async {
+    try {
+      await ref.read(authSessionRepositoryProvider).sendPasswordReset(email);
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    }
   }
 }
 

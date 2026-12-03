@@ -1,52 +1,110 @@
-import 'package:smartpark/core/network/api_client.dart';
+import 'package:smartpark/core/network/api_exception.dart';
+import 'package:smartpark/core/supabase/supabase_gateway.dart';
 import 'package:smartpark/features/vehicles/data/models/vehicle_model.dart';
 import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 
 class VehicleRemoteDataSource {
-  const VehicleRemoteDataSource(this.client);
+  const VehicleRemoteDataSource();
 
-  final ApiClient client;
-
-  Future<List<VehicleModel>> fetchAll() async {
-    final data = await client.requestData('GET', '/api/vehicles');
-    return (data as List)
-        .map(
-          (item) =>
-              VehicleModel.fromApi(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList();
+  Future<List<VehicleModel>> fetchAll() {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final rows = await client
+          .from('vehicles')
+          .select()
+          .isFilter('archived_at', null)
+          .order('created_at');
+      return [for (final row in rows) _model(row)];
+    });
   }
 
-  Future<VehicleModel> create(Vehicle vehicle) async {
-    final data = await client.requestData(
-      'POST',
-      '/api/vehicles',
-      body: _body(vehicle),
-    );
-    return VehicleModel.fromApi(Map<String, dynamic>.from(data as Map));
+  Future<VehicleModel> create(Vehicle vehicle) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) {
+        throw ApiException(
+          message: 'Sign in to continue.',
+          code: 'UNAUTHENTICATED',
+        );
+      }
+      if (vehicle.isDefault) {
+        await client
+            .from('vehicles')
+            .update({'is_default': false})
+            .eq('user_id', userId);
+      }
+      final row = await client
+          .from('vehicles')
+          .insert({
+            'user_id': userId,
+            'registration_number': vehicle.plateNumber.toUpperCase(),
+            'vehicle_type': vehicle.type.name,
+            'make': vehicle.make,
+            'model': vehicle.modelName,
+            'color': vehicle.color,
+            'nickname': vehicle.nickname ?? '',
+            'is_default': vehicle.isDefault,
+          })
+          .select()
+          .single();
+      return _model(row);
+    });
   }
 
-  Future<VehicleModel> update(Vehicle vehicle) async {
-    final data = await client.requestData(
-      'PATCH',
-      '/api/vehicles/${vehicle.id}',
-      body: _body(vehicle, isDefault: vehicle.isDefault),
-    );
-    return VehicleModel.fromApi(Map<String, dynamic>.from(data as Map));
+  Future<VehicleModel> update(Vehicle vehicle) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) {
+        throw ApiException(
+          message: 'Sign in to continue.',
+          code: 'UNAUTHENTICATED',
+        );
+      }
+      if (vehicle.isDefault) {
+        await client
+            .from('vehicles')
+            .update({'is_default': false})
+            .eq('user_id', userId);
+      }
+      final row = await client
+          .from('vehicles')
+          .update({
+            'registration_number': vehicle.plateNumber.toUpperCase(),
+            'vehicle_type': vehicle.type.name,
+            'make': vehicle.make,
+            'model': vehicle.modelName,
+            'color': vehicle.color,
+            'nickname': vehicle.nickname ?? '',
+            'is_default': vehicle.isDefault,
+          })
+          .eq('id', vehicle.id)
+          .select()
+          .single();
+      return _model(row);
+    });
   }
 
-  Future<void> delete(String vehicleId) async {
-    await client.requestData('DELETE', '/api/vehicles/$vehicleId');
+  Future<void> delete(String vehicleId) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      await client.from('vehicles').delete().eq('id', vehicleId);
+    });
   }
 
-  Map<String, Object> _body(Vehicle vehicle, {bool isDefault = false}) {
-    return {
-      'registrationNumber': vehicle.plateNumber,
-      'type': vehicle.type.name,
-      'make': vehicle.make,
-      'model': vehicle.modelName,
-      'color': vehicle.color,
-      'isDefault': isDefault || vehicle.isDefault,
-    };
+  VehicleModel _model(Map<String, dynamic> row) {
+    return VehicleModel.fromApi({
+      'id': row['id'],
+      'userId': row['user_id'],
+      'registrationNumber': row['registration_number'],
+      'type': row['vehicle_type'],
+      'createdAt': row['created_at'],
+      'updatedAt': row['updated_at'],
+      'make': row['make'],
+      'model': row['model'],
+      'color': row['color'],
+      'isDefault': row['is_default'],
+    });
   }
 }

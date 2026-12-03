@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:smartpark/core/providers/api_provider.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 import 'package:smartpark/features/vehicles/data/datasources/vehicle_local_datasource.dart';
@@ -20,7 +19,7 @@ final saveVehicleProvider = Provider<SaveVehicle>((ref) {
 
 final vehicleRepositoryProvider = Provider<VehicleRepository>((ref) {
   return VehicleRepositoryImpl(
-    remote: VehicleRemoteDataSource(ref.watch(apiClientProvider)),
+    remote: const VehicleRemoteDataSource(),
     local: const VehicleLocalDataSource(),
   );
 });

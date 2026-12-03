@@ -32,6 +32,8 @@ abstract final class RouteNames {
   static const reviewBooking = '/driver/bookings/review';
   static const bookingDetails = '/driver/bookings/:bookingId';
   static const adminReservations = '/admin/reservations';
+  static const adminBookingCalendar = '/admin/reservations/calendar';
+  static const adminRefunds = '/admin/refunds';
   static const adminReservationDetails = '/admin/reservations/:bookingId';
   static const qrTicket = '/driver/tickets/:bookingId';
   static const parkingGuidance = '/driver/guidance/:bookingId';
@@ -72,6 +74,7 @@ abstract final class RouteNames {
   static const adminSensorHealth = '/admin/sensors';
   static const adminSensorDetails = '/admin/sensors/:sensorId';
   static const operatorSensorAlerts = '/operator/alerts';
+  static const operatorActivityLogs = '/operator/logs';
   static const adminAlerts = '/admin/alerts';
   static const adminAlertDetails = '/admin/alerts/:alertId';
   static const operatorDashboard = '/operator/dashboard';

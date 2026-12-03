@@ -7,6 +7,7 @@ import 'package:smartpark/features/authentication/presentation/providers/auth_se
 import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 import 'package:smartpark/features/vehicles/presentation/providers/vehicle_provider.dart';
 import 'package:smartpark/features/vehicles/presentation/widgets/vehicle_form.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class AddVehicleScreen extends ConsumerWidget {
   const AddVehicleScreen({super.key});
@@ -14,7 +15,7 @@ class AddVehicleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add vehicle')),
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('Add vehicle')),
       body: VehicleForm(
         onSubmit:
             ({
@@ -22,6 +23,8 @@ class AddVehicleScreen extends ConsumerWidget {
               required make,
               required modelName,
               required color,
+              required nickname,
+              required isDefault,
               required type,
             }) async {
               final userId =
@@ -40,6 +43,8 @@ class AddVehicleScreen extends ConsumerWidget {
                         make: make,
                         modelName: modelName,
                         color: color,
+                        nickname: nickname,
+                        isDefault: isDefault,
                       ),
                     );
                 ref.invalidate(myVehiclesProvider);

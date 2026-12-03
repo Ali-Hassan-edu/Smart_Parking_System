@@ -6,6 +6,7 @@ class AppTextField extends StatelessWidget {
     this.controller,
     this.onChanged,
     this.validator,
+    this.keyboardType,
     super.key,
   });
 
@@ -13,6 +14,7 @@ class AppTextField extends StatelessWidget {
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final FormFieldValidator<String>? validator;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +22,8 @@ class AppTextField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       validator: validator,
+      keyboardType: keyboardType,
+      textInputAction: TextInputAction.next,
 
       decoration: InputDecoration(labelText: label),
     );

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smartpark/core/network/live_events.dart';
-import 'package:smartpark/core/providers/api_provider.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/parking/data/datasources/parking_slot_local_datasource.dart';
@@ -21,7 +20,7 @@ final getSlotProvider = Provider<GetSlot>((ref) {
 
 final parkingSlotRepositoryProvider = Provider<ParkingSlotRepository>((ref) {
   return ParkingSlotRepositoryImpl(
-    remote: ParkingSlotRemoteDataSource(ref.watch(apiClientProvider)),
+    remote: const ParkingSlotRemoteDataSource(),
     local: const ParkingSlotLocalDataSource(),
   );
 });

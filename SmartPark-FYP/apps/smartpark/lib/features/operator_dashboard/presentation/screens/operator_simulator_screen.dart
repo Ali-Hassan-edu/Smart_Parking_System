@@ -1,11 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:smartpark/shared/widgets/common/placeholder_screen.dart';
+import 'package:smartpark/features/simulation/presentation/screens/simulation_dashboard_screen.dart';
 
-class OperatorSimulatorScreen extends StatelessWidget {
+class OperatorSimulatorScreen extends SimulationDashboardScreen {
   const OperatorSimulatorScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const PlaceholderScreen(feature: 'Operator', title: 'Simulator');
-  }
 }

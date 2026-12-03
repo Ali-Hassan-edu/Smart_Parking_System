@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/constants/app_constants.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/shared/widgets/cards/app_card.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({
@@ -21,7 +22,7 @@ class PlaceholderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(leading: const AppBackButton(), title: Text(title)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.lg),

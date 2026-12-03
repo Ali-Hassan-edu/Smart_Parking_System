@@ -3,9 +3,9 @@
     "short_name": "SmartPark",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#172B3A",
-    "theme_color": "#172B3A",
-    "description": "SmartPark software-based intelligent parking simulation.",
+    "background_color": "#021625",
+    "theme_color": "#021625",
+    "description": "SmartPark intelligent parking management.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

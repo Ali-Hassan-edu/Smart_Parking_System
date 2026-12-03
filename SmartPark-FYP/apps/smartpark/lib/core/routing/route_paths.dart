@@ -33,6 +33,8 @@ abstract final class RoutePaths {
   static const reviewBooking = '/driver/bookings/review';
   static const bookingDetails = '/driver/bookings/:bookingId';
   static const adminReservations = '/admin/reservations';
+  static const adminBookingCalendar = '/admin/reservations/calendar';
+  static const adminRefunds = '/admin/refunds';
   static const adminReservationDetails = '/admin/reservations/:bookingId';
   static const qrTicket = '/driver/tickets/:bookingId';
   static const parkingGuidance = '/driver/guidance/:bookingId';
@@ -59,6 +61,7 @@ abstract final class RoutePaths {
   static const adminPredictionDashboard = '/admin/prediction';
   static const notifications = '/driver/notifications';
   static const profile = '/driver/profile';
+  static const editProfile = '/driver/profile/edit';
   static const operatorProfile = '/operator/profile';
   static const settings = '/driver/settings';
   static const adminSettings = '/admin/settings';
@@ -78,6 +81,7 @@ abstract final class RoutePaths {
   static const operatorDashboard = '/operator/dashboard';
   static const operatorLiveParking = '/operator/live-parking';
   static const operatorPendingArrivals = '/operator/arrivals';
+  static const operatorActivityLogs = '/operator/logs';
   static const operatorSimulator = '/operator/simulation';
   static const simulationDashboard = '/admin/simulation';
   static const simulationScenarios = '/admin/simulation/scenarios';

@@ -6,4 +6,5 @@ abstract interface class AuthSessionRepository {
   Future<AuthSession> register(LoginCredentials credentials);
   Future<AuthSession?> restore();
   Future<void> logout();
+  Future<void> sendPasswordReset(String email);
 }

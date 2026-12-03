@@ -2,7 +2,7 @@
 
 Generated from `scripts/scaffold/catalog.mjs`. Counts: 192 screen files, 86 driver, 79 administrator, 12 operator, 15 simulator. 82 of those files have a GoRouter path. Sheets and alternate states share a parent route.
 
-Every screen renders `PlaceholderScreen` except the splash screen, which also links to the role shells. The screen gallery is compiled only when `dart.vm.product` is false.
+The generated table below is historical. Administrator facility, floor, zone, bay, layout, pricing, user, reservation, session, sensor, alert, and settings screens, and the operator arrival, walk-in, ticket, exit, session, alert, and log screens, now perform their listed operations instead of rendering `PlaceholderScreen`. Other unlisted routes can still be placeholders. The screen gallery is compiled only when `dart.vm.product` is false.
 
 ## Authentication
 

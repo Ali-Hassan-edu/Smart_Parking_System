@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/facilities/presentation/providers/parking_facility_provider.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class ParkingFacilityListScreen extends ConsumerWidget {
   const ParkingFacilityListScreen({super.key});
@@ -12,7 +13,7 @@ class ParkingFacilityListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final facilities = ref.watch(facilitiesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Facilities')),
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('Facilities')),
       body: facilities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),

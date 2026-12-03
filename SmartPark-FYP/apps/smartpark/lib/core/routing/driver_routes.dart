@@ -17,6 +17,7 @@ import 'package:smartpark/features/parking/presentation/screens/live_parking_map
 import 'package:smartpark/features/parking/presentation/screens/parking_slot_details_screen.dart';
 import 'package:smartpark/features/payments/presentation/screens/payment_method_screen.dart';
 import 'package:smartpark/features/prediction/presentation/screens/parking_prediction_screen.dart';
+import 'package:smartpark/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:smartpark/features/profile/presentation/screens/profile_screen.dart';
 import 'package:smartpark/features/receipts/presentation/screens/parking_receipt_screen.dart';
 import 'package:smartpark/features/sessions/presentation/screens/active_session_screen.dart';
@@ -89,6 +90,10 @@ final driverRoutes = <RouteBase>[
     path: RoutePaths.parkingHistory,
     name: RouteNames.parkingHistory,
     builder: (context, state) => const ParkingHistoryScreen(),
+  ),
+  GoRoute(
+    path: RoutePaths.editProfile,
+    builder: (context, state) => const EditProfileScreen(),
   ),
   GoRoute(
     path: RoutePaths.profile,

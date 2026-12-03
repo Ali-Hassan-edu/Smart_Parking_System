@@ -1,0 +1,159 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:smartpark/core/network/api_exception.dart';
+import 'package:smartpark/core/supabase/supabase_bootstrap.dart';
+
+/// Shared access to the configured Supabase client and its error mapping.
+abstract final class SupabaseGateway {
+  static SupabaseClient? requireClientOrNull() =>
+      SupabaseBootstrap.clientOrNull;
+
+  static SupabaseClient requireClient() {
+    final client = requireClientOrNull();
+    if (client == null) {
+      throw ApiException(
+        message:
+            'Supabase is not configured. Start the app with dart_defines.json.',
+        code: 'SUPABASE_NOT_CONFIGURED',
+      );
+    }
+    return client;
+  }
+
+  static Future<T> guard<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on ApiException {
+      rethrow;
+    } on AuthException catch (error) {
+      throw ApiException(
+        message: error.message,
+        code: error.code,
+        statusCode: int.tryParse(error.statusCode ?? ''),
+      );
+    } on PostgrestException catch (error) {
+      final code = knownCode(error.message);
+      throw ApiException(
+        message: messageFor(code ?? error.message),
+        code: code ?? error.code,
+        statusCode: int.tryParse('${error.code}'),
+      );
+    }
+  }
+
+  static String? knownCode(String message) {
+    const codes = [
+      'UNAUTHENTICATED',
+      'FORBIDDEN',
+      'BOOKING_CONFLICT',
+      'BOOKING_NOT_FOUND',
+      'BOOKING_NOT_CANCELLABLE',
+      'INVALID_WINDOW',
+      'VEHICLE_NOT_FOUND',
+      'VEHICLE_IN_USE',
+      'SLOT_NOT_FOUND',
+      'SLOT_UNAVAILABLE',
+      'SLOT_OCCUPIED',
+      'INCOMPATIBLE_VEHICLE',
+      'PRICING_UNAVAILABLE',
+      'INVALID_TICKET',
+      'TICKET_EXPIRED',
+      'TICKET_NOT_FOUND',
+      'TICKET_NOT_REISSUABLE',
+      'DUPLICATE_USE',
+      'DUPLICATE_EVENT',
+      'UNKNOWN_SENSOR',
+      'OUT_OF_ORDER',
+      'INVALID_READING',
+      'INVALID_ENVELOPE',
+      'INVALID_AMOUNT',
+      'INSUFFICIENT_FUNDS',
+      'CHECKOUT_EXPIRED',
+      'ALREADY_PAID',
+      'PAYMENT_REQUIRED',
+      'INVALID_PHASE',
+      'SESSION_NOT_FOUND',
+      'SLOT_NOT_EMPTY',
+      'WALLET_NOT_FOUND',
+      'RECEIPT_NOT_FOUND',
+      'ACCOUNT_BLOCKED',
+      'EMAIL_NOT_CONFIRMED',
+      'FACILITY_DISABLED',
+      'FACILITY_IN_USE',
+      'SLOT_IN_USE',
+      'RULE_IN_USE',
+      'INVALID_INPUT',
+      'INVALID_ROLE',
+      'SELF_ROLE',
+      'AMBIGUOUS_PLATE',
+      'REFUND_NOT_ELIGIBLE',
+      'PAYMENT_NOT_FOUND',
+    ];
+    for (final code in codes) {
+      if (message.contains(code)) {
+        return code;
+      }
+    }
+    return null;
+  }
+
+  static String messageFor(String code) {
+    switch (code) {
+      case 'BOOKING_CONFLICT':
+        return 'That bay is already reserved for the selected time.';
+      case 'SLOT_OCCUPIED':
+        return 'That bay is occupied for the selected arrival.';
+      case 'SLOT_UNAVAILABLE':
+        return 'That bay is not available for reservation.';
+      case 'INCOMPATIBLE_VEHICLE':
+        return 'The selected vehicle cannot use this bay.';
+      case 'INVALID_WINDOW':
+        return 'Choose a departure after arrival, and an arrival that is not in the past.';
+      case 'VEHICLE_IN_USE':
+        return 'This vehicle has an active reservation and cannot be removed.';
+      case 'ACCOUNT_BLOCKED':
+        return 'This account is blocked.';
+      case 'EMAIL_NOT_CONFIRMED':
+        return 'Confirm the email address before signing in.';
+      case 'TICKET_NOT_REISSUABLE':
+        return 'This ticket can no longer be shown again.';
+      case 'FORBIDDEN':
+        return 'You do not have permission for this action.';
+      case 'UNAUTHENTICATED':
+        return 'Sign in to continue.';
+      case 'INSUFFICIENT_FUNDS':
+        return 'The demo wallet does not have enough funds for this fee.';
+      case 'CHECKOUT_EXPIRED':
+        return 'The checkout quote expired. Request a new quote.';
+      case 'PAYMENT_REQUIRED':
+        return 'Exit stays closed until the parking fee is paid.';
+      case 'INVALID_PHASE':
+        return 'That session is not in the required state.';
+      case 'SLOT_NOT_EMPTY':
+        return 'The bay is still occupied. Wait for three matching empty readings.';
+      case 'ALREADY_PAID':
+        return 'This session is already paid.';
+      case 'FACILITY_DISABLED':
+        return 'This facility is disabled and cannot take a new reservation.';
+      case 'FACILITY_IN_USE':
+        return 'This facility still has an active reservation.';
+      case 'SLOT_IN_USE':
+        return 'This bay has an active reservation or session. Identity and availability stay unchanged.';
+      case 'RULE_IN_USE':
+        return 'This pricing rule is attached to an active reservation. Add a new effective date instead of changing the rate.';
+      case 'INVALID_INPUT':
+        return 'Check the required fields and try again.';
+      case 'INVALID_ROLE':
+        return 'Choose driver, operator, or administrator. Facility access is only for operators.';
+      case 'SELF_ROLE':
+        return 'You cannot remove your own administrator role.';
+      case 'AMBIGUOUS_PLATE':
+        return 'More than one vehicle uses that plate. Ask the driver to book from their account.';
+      case 'REFUND_NOT_ELIGIBLE':
+        return 'Only a completed paid parking session can be refunded, and only for the full amount.';
+      case 'PAYMENT_NOT_FOUND':
+        return 'That payment was not found.';
+      default:
+        return code;
+    }
+  }
+}

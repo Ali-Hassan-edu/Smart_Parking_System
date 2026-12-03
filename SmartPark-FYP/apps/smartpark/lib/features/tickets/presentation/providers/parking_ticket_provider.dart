@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:smartpark/core/providers/api_provider.dart';
 import 'package:smartpark/features/tickets/domain/entities/parking_ticket.dart';
 import 'package:smartpark/features/tickets/data/datasources/parking_ticket_local_datasource.dart';
 import 'package:smartpark/features/tickets/data/datasources/parking_ticket_remote_datasource.dart';
@@ -16,7 +15,7 @@ final parkingTicketRepositoryProvider = Provider<ParkingTicketRepository>((
   ref,
 ) {
   return ParkingTicketRepositoryImpl(
-    remote: ParkingTicketRemoteDataSource(ref.watch(apiClientProvider)),
+    remote: const ParkingTicketRemoteDataSource(),
     local: const ParkingTicketLocalDataSource(),
   );
 });

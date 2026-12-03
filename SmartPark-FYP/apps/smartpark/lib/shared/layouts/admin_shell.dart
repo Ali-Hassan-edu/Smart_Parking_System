@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_dimensions.dart';
+import 'package:smartpark/shared/navigation/staff_shell_keys.dart';
 import 'package:smartpark/shared/widgets/navigation/admin_sidebar.dart';
-import 'package:smartpark/shared/widgets/navigation/app_topbar.dart';
 import 'package:smartpark/shared/widgets/navigation/mobile_drawer.dart';
 
 class AdminShell extends StatefulWidget {
@@ -14,7 +14,6 @@ class AdminShell extends StatefulWidget {
 }
 
 class _AdminShellState extends State<AdminShell> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _collapsed = false;
 
   @override
@@ -22,7 +21,7 @@ class _AdminShellState extends State<AdminShell> {
     final wide =
         MediaQuery.sizeOf(context).width >= AppDimensions.tabletBreakpoint;
     return Scaffold(
-      key: _scaffoldKey,
+      key: adminShellKey,
       drawer: wide ? null : const MobileDrawer(items: destinations),
       body: Row(
         children: [
@@ -31,19 +30,7 @@ class _AdminShellState extends State<AdminShell> {
               collapsed: _collapsed,
               onToggle: () => setState(() => _collapsed = !_collapsed),
             ),
-          Expanded(
-            child: Column(
-              children: [
-                AppTopbar(
-                  title: 'Administration',
-                  onMenu: wide
-                      ? null
-                      : () => _scaffoldKey.currentState?.openDrawer(),
-                ),
-                Expanded(child: widget.child),
-              ],
-            ),
-          ),
+          Expanded(child: widget.child),
         ],
       ),
     );

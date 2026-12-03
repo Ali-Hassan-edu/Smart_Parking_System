@@ -6,6 +6,7 @@ import 'package:smartpark/features/gate_control/presentation/screens/operator_ex
 import 'package:smartpark/features/gate_control/presentation/screens/operator_gate_control_screen.dart';
 import 'package:smartpark/features/gate_control/presentation/screens/operator_verify_ticket_screen.dart';
 import 'package:smartpark/features/gate_control/presentation/screens/operator_walk_in_registration_screen.dart';
+import 'package:smartpark/features/operator_dashboard/presentation/screens/operator_activity_logs_screen.dart';
 import 'package:smartpark/features/operator_dashboard/presentation/screens/operator_dashboard_screen.dart';
 import 'package:smartpark/features/operator_dashboard/presentation/screens/operator_live_parking_screen.dart';
 import 'package:smartpark/features/operator_dashboard/presentation/screens/operator_pending_arrivals_screen.dart';
@@ -43,6 +44,11 @@ final operatorRoutes = <RouteBase>[
     path: RoutePaths.operatorActiveSessions,
     name: RouteNames.operatorActiveSessions,
     builder: (context, state) => const OperatorActiveSessionsScreen(),
+  ),
+  GoRoute(
+    path: RoutePaths.operatorActivityLogs,
+    name: RouteNames.operatorActivityLogs,
+    builder: (context, state) => const OperatorActivityLogsScreen(),
   ),
   GoRoute(
     path: RoutePaths.operatorPendingArrivals,

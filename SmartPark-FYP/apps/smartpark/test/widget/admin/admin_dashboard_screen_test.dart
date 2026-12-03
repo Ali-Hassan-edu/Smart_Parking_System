@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: AdminDashboardScreen())),
     );
-    expect(find.text('Dashboard'), findsWidgets);
+    expect(find.text('Administrator'), findsWidgets);
   });
 }

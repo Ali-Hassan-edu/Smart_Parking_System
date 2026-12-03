@@ -2,10 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/utils/validators.dart';
 
 class PasswordField extends StatefulWidget {
-  const PasswordField({this.controller, this.onChanged, super.key});
+  const PasswordField({
+    this.controller,
+    this.onChanged,
+    this.label = 'Password',
+    this.validator,
+    super.key,
+  });
 
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
+  final String label;
+  final FormFieldValidator<String>? validator;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -20,9 +28,9 @@ class _PasswordFieldState extends State<PasswordField> {
       controller: widget.controller,
       onChanged: widget.onChanged,
       obscureText: _obscure,
-      validator: Validators.password,
+      validator: widget.validator ?? Validators.password,
       decoration: InputDecoration(
-        labelText: 'Password',
+        labelText: widget.label,
         suffixIcon: IconButton(
           onPressed: () => setState(() => _obscure = !_obscure),
           icon: Icon(

@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: LoginScreen())),
     );
-    expect(find.text('Login'), findsWidgets);
+    expect(find.text('Welcome back'), findsWidgets);
   });
 }

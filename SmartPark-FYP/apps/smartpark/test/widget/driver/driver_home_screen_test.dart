@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: DriverHomeScreen())),
     );
-    expect(find.text('Home'), findsWidgets);
+    expect(find.text('Parking bays'), findsWidgets);
   });
 }

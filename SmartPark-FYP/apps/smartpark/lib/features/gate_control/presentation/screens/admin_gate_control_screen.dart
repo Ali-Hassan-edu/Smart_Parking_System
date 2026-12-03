@@ -1,14 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:smartpark/shared/widgets/common/placeholder_screen.dart';
+import 'package:smartpark/features/gate_control/presentation/screens/operator_gate_control_screen.dart';
 
-class AdminGateControlScreen extends StatelessWidget {
+class AdminGateControlScreen extends OperatorGateControlScreen {
   const AdminGateControlScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const PlaceholderScreen(
-      feature: 'Gate control',
-      title: 'Gate control',
-    );
-  }
 }

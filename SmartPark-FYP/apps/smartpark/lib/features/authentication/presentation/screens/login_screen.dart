@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/auth_guard.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/features/authentication/presentation/widgets/auth_header.dart';
 import 'package:smartpark/features/authentication/domain/entities/login_credentials.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
 import 'package:smartpark/shared/widgets/inputs/app_text_field.dart';
+import 'package:smartpark/core/utils/validators.dart';
 import 'package:smartpark/shared/widgets/inputs/password_field.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -49,38 +52,79 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authSessionControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Login')),
-      body: Form(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.zero,
           children: [
-            AppTextField(
-              label: 'Email',
-              controller: _email,
-              validator: (value) => value != null && value.contains('@')
-                  ? null
-                  : 'Enter an email',
+            const AuthHeader(
+              title: 'Welcome back',
+              subtitle: 'Sign in to manage parking, tickets, and the demo wallet.',
             ),
-            const SizedBox(height: AppSpacing.md),
-            PasswordField(controller: _password),
-            if (auth.errorMessage != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text(auth.errorMessage!),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: auth.isLoading ? 'Signing in' : 'Sign in',
-              onPressed: auth.isLoading ? null : _submit,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'Create account',
-              onPressed: () => context.go(RoutePaths.register),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppTextField(
+                    label: 'Email',
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: Validators.email,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  PasswordField(controller: _password),
+                  if (auth.errorMessage != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    _AuthMessage(message: auth.errorMessage!),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  PrimaryButton(
+                    label: auth.isLoading ? 'Signing in' : 'Sign in',
+                    onPressed: auth.isLoading ? null : _submit,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextButton(
+                    onPressed: () => context.go(RoutePaths.register),
+                    child: const Text('Create account'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go(RoutePaths.forgotPassword),
+                    child: const Text('Forgot password'),
+                  ),
+                  TextButton(
+                    onPressed: () => context.go(RoutePaths.adminLogin),
+                    child: const Text('Staff sign in'),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+class _AuthMessage extends StatelessWidget {
+  const _AuthMessage({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(message, style: const TextStyle(color: AppColors.occupied)),
     );
   }
 }

@@ -8,7 +8,8 @@ alwaysApply: true
 - Keep feature-first clean architecture. Presentation, domain, and data stay apart.
 - Use one Flutter project for driver, administrator, operator, and simulator.
 - Put routes in the GoRouter tables and API URLs in the config objects.
-- The backend is the authority for bookings, occupancy, payments, and gate authorization.
+- Supabase PostgreSQL is the selected authority for bookings, occupancy, payments, and gate authorization. The Node.js service remains until that migration is verified and removed.
+- Sensitive changes go through PostgreSQL functions. Do not trust user-editable auth metadata for roles.
 - The Flutter simulator proposes events. It does not confirm parking state.
 - Do not add microservices, hardware SDKs, Firebase, or an external AI API.
 - Do not delete existing files unless the user asks.

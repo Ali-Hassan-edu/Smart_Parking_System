@@ -26,10 +26,11 @@ class AuthSessionRepositoryImpl implements AuthSessionRepository {
 
   @override
   Future<AuthSession?> restore() async {
-    final session = await local.read();
-    if (session == null || !session.toEntity().isCurrent) {
+    final session = await remote.restore();
+    if (session == null) {
       return null;
     }
+    await local.save(session);
     return session.toEntity();
   }
 
@@ -38,8 +39,13 @@ class AuthSessionRepositoryImpl implements AuthSessionRepository {
     try {
       await remote.logout();
     } catch (_) {
-      // The client discards the token even when the API cannot be reached.
+      // The client discards the local session even when the network is down.
     }
     await local.clear();
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) {
+    return remote.sendPasswordReset(email);
   }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:smartpark/core/network/live_events.dart';
-import 'package:smartpark/core/providers/api_provider.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/features/bookings/domain/entities/booking.dart';
 import 'package:smartpark/features/bookings/data/datasources/booking_local_datasource.dart';
@@ -33,6 +32,10 @@ final checkBookingAvailabilityProvider = Provider<CheckBookingAvailability>((
   return CheckBookingAvailability(ref.watch(bookingRepositoryProvider));
 });
 
+final quoteBookingProvider = Provider<BookingRemoteDataSource>((ref) {
+  return const BookingRemoteDataSource();
+});
+
 final cancelBookingProvider = Provider<CancelBooking>((ref) {
   return CancelBooking(ref.watch(bookingRepositoryProvider));
 });
@@ -43,7 +46,7 @@ final extendBookingProvider = Provider<ExtendBooking>((ref) {
 
 final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
   return BookingRepositoryImpl(
-    remote: BookingRemoteDataSource(ref.watch(apiClientProvider)),
+    remote: const BookingRemoteDataSource(),
     local: const BookingLocalDataSource(),
   );
 });

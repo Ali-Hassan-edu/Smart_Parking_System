@@ -6,6 +6,7 @@ import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 import 'package:smartpark/features/vehicles/presentation/providers/vehicle_provider.dart';
 import 'package:smartpark/features/vehicles/presentation/widgets/vehicle_form.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class EditVehicleScreen extends ConsumerWidget {
   const EditVehicleScreen({this.vehicleId, super.key});
@@ -16,7 +17,7 @@ class EditVehicleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(myVehiclesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit vehicle')),
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('Edit vehicle')),
       body: vehicles.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -33,6 +34,8 @@ class EditVehicleScreen extends ConsumerWidget {
             make: vehicle.make,
             modelName: vehicle.modelName,
             color: vehicle.color,
+            nickname: vehicle.nickname ?? '',
+            isDefault: vehicle.isDefault,
             type: vehicle.type,
             onSubmit:
                 ({
@@ -40,6 +43,8 @@ class EditVehicleScreen extends ConsumerWidget {
                   required make,
                   required modelName,
                   required color,
+                  required nickname,
+                  required isDefault,
                   required type,
                 }) async {
                   try {
@@ -56,7 +61,8 @@ class EditVehicleScreen extends ConsumerWidget {
                             make: make,
                             modelName: modelName,
                             color: color,
-                            isDefault: vehicle.isDefault,
+                            nickname: nickname,
+                            isDefault: isDefault,
                           ),
                         );
                     ref.invalidate(myVehiclesProvider);

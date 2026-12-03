@@ -52,6 +52,7 @@ backend/coverage/
 # Local environment files
 .env
 *.env.local
+apps/smartpark/dart_defines.json
 
 # Node backend
 backend/node_modules/
@@ -61,3 +62,4 @@ backend/coverage/
 # Local environment files
 .env
 *.env.local
+apps/smartpark/dart_defines.json

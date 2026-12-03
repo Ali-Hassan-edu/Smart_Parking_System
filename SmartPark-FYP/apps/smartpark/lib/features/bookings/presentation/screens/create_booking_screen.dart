@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/bookings/domain/entities/booking_request.dart';
 import 'package:smartpark/features/bookings/presentation/providers/booking_provider.dart';
@@ -10,6 +11,7 @@ import 'package:smartpark/features/facilities/presentation/providers/parking_fac
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/vehicles/presentation/providers/vehicle_provider.dart';
 import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class CreateBookingScreen extends ConsumerStatefulWidget {
   const CreateBookingScreen({super.key});
@@ -26,6 +28,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
   late DateTime _arrival;
   late DateTime _departure;
   String? _message;
+  int? _estimateMinor;
 
   @override
   void initState() {
@@ -76,6 +79,27 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     });
   }
 
+  Future<void> _estimate() async {
+    if (_slotId == null || _vehicleId == null) {
+      setState(() => _message = 'Choose a slot and vehicle before estimating.');
+      return;
+    }
+    try {
+      final amount = await ref.read(quoteBookingProvider).quote(
+        slotId: _slotId!,
+        vehicleId: _vehicleId!,
+        start: _arrival,
+        end: _departure,
+      );
+      setState(() {
+        _estimateMinor = amount;
+        _message = null;
+      });
+    } on ApiException catch (error) {
+      setState(() => _message = error.message);
+    }
+  }
+
   Future<void> _submit() async {
     if (_slotId == null || _vehicleId == null || _facilityId == null) {
       setState(() => _message = 'Choose a facility, slot, and vehicle.');
@@ -108,7 +132,8 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
     final vehicles = ref.watch(myVehiclesProvider);
     final slots = ref.watch(facilitySlotsProvider(_facilityId ?? ''));
     return Scaffold(
-      appBar: AppBar(title: const Text('Create booking')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('Review booking')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -117,6 +142,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             error: (error, _) => Text(error.toString()),
             data: (items) => DropdownButtonFormField<String>(
               key: ValueKey('facility-$_facilityId'),
+              isExpanded: true,
               initialValue: items.any((item) => item.id == _facilityId)
                   ? _facilityId
                   : null,
@@ -125,7 +151,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 for (final facility in items)
                   DropdownMenuItem(
                     value: facility.id,
-                    child: Text(facility.name),
+                    child: Text(facility.name, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => setState(() {
@@ -140,6 +166,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             error: (error, _) => Text(error.toString()),
             data: (items) => DropdownButtonFormField<String>(
               key: ValueKey('slot-$_slotId-${items.length}'),
+              isExpanded: true,
               initialValue: items.any((item) => item.id == _slotId)
                   ? _slotId
                   : null,
@@ -148,7 +175,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 for (final slot in items)
                   DropdownMenuItem(
                     value: slot.id,
-                    child: Text('${slot.code} (${slot.type.name})'),
+                    child: Text('${slot.code} (${slot.type.name})', overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => setState(() => _slotId = value),
@@ -160,6 +187,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             error: (error, _) => Text(error.toString()),
             data: (items) => DropdownButtonFormField<String>(
               key: ValueKey('vehicle-$_vehicleId'),
+              isExpanded: true,
               initialValue: items.any((item) => item.id == _vehicleId)
                   ? _vehicleId
                   : null,
@@ -168,7 +196,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                 for (final vehicle in items)
                   DropdownMenuItem(
                     value: vehicle.id,
-                    child: Text(vehicle.plateNumber),
+                    child: Text(vehicle.plateNumber, overflow: TextOverflow.ellipsis),
                   ),
               ],
               onChanged: (value) => setState(() => _vehicleId = value),
@@ -176,20 +204,44 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           ListTile(
+            contentPadding: EdgeInsets.zero,
             title: const Text('Arrival'),
-            subtitle: Text(_arrival.toLocal().toString()),
+            subtitle: Text(_when(_arrival)),
             onTap: () => _pick(true),
           ),
           ListTile(
+            contentPadding: EdgeInsets.zero,
             title: const Text('Departure'),
-            subtitle: Text(_departure.toLocal().toString()),
+            subtitle: Text(_when(_departure)),
             onTap: () => _pick(false),
           ),
-          if (_message != null) Text(_message!),
+          if (_estimateMinor != null)
+            Text('Estimated fee: PKR ${(_estimateMinor! / 100).toStringAsFixed(2)}'),
+          if (_message != null)
+            Container(
+              margin: const EdgeInsets.only(top: AppSpacing.sm),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.occupied.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(_message!),
+            ),
           const SizedBox(height: AppSpacing.lg),
+          PrimaryButton(label: 'Show estimate', onPressed: _estimate),
+          const SizedBox(height: AppSpacing.sm),
           PrimaryButton(label: 'Confirm booking', onPressed: _submit),
         ],
       ),
     );
   }
+}
+
+String _when(DateTime value) {
+  final local = value.toLocal();
+  final month = local.month.toString().padLeft(2, '0');
+  final day = local.day.toString().padLeft(2, '0');
+  final hour = local.hour.toString().padLeft(2, '0');
+  final minute = local.minute.toString().padLeft(2, '0');
+  return '${local.year}-$month-$day $hour:$minute';
 }

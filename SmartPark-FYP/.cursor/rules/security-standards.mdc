@@ -6,7 +6,8 @@ alwaysApply: true
 # Security
 
 - No hardcoded secrets. JWT_SECRET stays empty in the example env file.
-- Do not commit a .env file.
+- Do not commit a .env file or apps/smartpark/dart_defines.json.
+- The Supabase publishable key may be supplied at build time. Never put a service role key or database password in the Flutter app.
 - Protected routes deny access when auth is not implemented.
 - The screen gallery and the preview role switch are not authorization.
 - Payments are simulated wallet entries only.

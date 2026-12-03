@@ -1,60 +1,152 @@
-import 'package:smartpark/core/network/api_client.dart';
+import 'package:smartpark/core/storage/secure_storage_service.dart';
+import 'package:smartpark/core/supabase/supabase_gateway.dart';
 import 'package:smartpark/features/bookings/data/models/booking_model.dart';
 import 'package:smartpark/features/bookings/domain/entities/booking_request.dart';
 
 class BookingRemoteDataSource {
-  const BookingRemoteDataSource(this.client);
+  const BookingRemoteDataSource({this.storage = const SecureStorageService()});
 
-  final ApiClient client;
+  final SecureStorageService storage;
 
-  Future<List<BookingModel>> fetchAll() async {
-    final data = await client.requestData('GET', '/api/bookings');
-    return (data as List)
-        .map(
-          (item) =>
-              BookingModel.fromApi(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList();
+  static String ticketKey(String bookingId) => 'smartpark.ticket.$bookingId';
+
+  Future<List<BookingModel>> fetchAll() {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final rows = await client
+          .from('bookings')
+          .select()
+          .order('scheduled_arrival_at');
+      return [for (final row in rows) _model(row)];
+    });
   }
 
-  Future<BookingModel> fetchOne(String bookingId) async {
-    final data = await client.requestData('GET', '/api/bookings/$bookingId');
-    return BookingModel.fromApi(Map<String, dynamic>.from(data as Map));
+  Future<BookingModel> fetchOne(String bookingId) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final row = await client
+          .from('bookings')
+          .select()
+          .eq('id', bookingId)
+          .single();
+      return _model(row);
+    });
   }
 
-  Future<BookingModel> create(BookingRequest request) async {
-    final data = await client.requestData(
-      'POST',
-      '/api/bookings',
-      body: {
-        'vehicleId': request.vehicleId,
-        'slotId': request.slotId,
-        'scheduledArrivalAt': request.scheduledStart.toUtc().toIso8601String(),
-        'scheduledDepartureAt': request.scheduledEnd.toUtc().toIso8601String(),
-      },
-    );
-    return BookingModel.fromApi(Map<String, dynamic>.from(data as Map));
+  Future<BookingModel> create(BookingRequest request) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final result = await client.rpc(
+        'create_booking',
+        params: {
+          'p_slot_id': request.slotId,
+          'p_vehicle_id': request.vehicleId,
+          'p_arrival': request.scheduledStart.toUtc().toIso8601String(),
+          'p_departure': request.scheduledEnd.toUtc().toIso8601String(),
+        },
+      );
+      final body = Map<String, dynamic>.from(result as Map);
+      final bookingId = '${body['bookingId']}';
+      final token = body['ticketToken']?.toString();
+      if (token != null && token.isNotEmpty) {
+        await storage.write(ticketKey(bookingId), token);
+      }
+      return fetchOne(bookingId);
+    });
+  }
+
+  Future<BookingModel> allocate({
+    required String facilityId,
+    required String vehicleId,
+    required DateTime start,
+    required DateTime end,
+  }) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final result = await client.rpc(
+        'allocate_booking',
+        params: {
+          'p_facility_id': facilityId,
+          'p_vehicle_id': vehicleId,
+          'p_arrival': start.toUtc().toIso8601String(),
+          'p_departure': end.toUtc().toIso8601String(),
+        },
+      );
+      final body = Map<String, dynamic>.from(result as Map);
+      final bookingId = '${body['bookingId']}';
+      final token = body['ticketToken']?.toString();
+      if (token != null && token.isNotEmpty) {
+        await storage.write(ticketKey(bookingId), token);
+      }
+      return fetchOne(bookingId);
+    });
   }
 
   Future<bool> availability({
     required String slotId,
     required DateTime start,
     required DateTime end,
-  }) async {
-    final data = await client.requestData(
-      'POST',
-      '/api/bookings/availability',
-      body: {
-        'slotId': slotId,
-        'scheduledArrivalAt': start.toUtc().toIso8601String(),
-        'scheduledDepartureAt': end.toUtc().toIso8601String(),
-      },
-    );
-    final body = Map<String, dynamic>.from(data as Map);
-    return body['available'] == true;
+  }) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final result = await client.rpc(
+        'slot_window_available',
+        params: {
+          'p_slot_id': slotId,
+          'p_arrival': start.toUtc().toIso8601String(),
+          'p_departure': end.toUtc().toIso8601String(),
+        },
+      );
+      return result == true;
+    });
   }
 
-  Future<void> cancel(String bookingId) async {
-    await client.requestData('POST', '/api/bookings/$bookingId/cancel');
+  Future<int> quote({
+    required String slotId,
+    required String vehicleId,
+    required DateTime start,
+    required DateTime end,
+  }) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final result = await client.rpc(
+        'quote_booking',
+        params: {
+          'p_slot_id': slotId,
+          'p_vehicle_id': vehicleId,
+          'p_arrival': start.toUtc().toIso8601String(),
+          'p_departure': end.toUtc().toIso8601String(),
+        },
+      );
+      if (result is int) {
+        return result;
+      }
+      if (result is num) {
+        return result.toInt();
+      }
+      throw const FormatException('quote_booking did not return an amount.');
+    });
+  }
+
+  Future<void> cancel(String bookingId) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      await client.rpc('cancel_booking', params: {'p_booking_id': bookingId});
+    });
+  }
+
+  BookingModel _model(Map<String, dynamic> row) {
+    return BookingModel.fromApi({
+      'id': row['id'],
+      'userId': row['user_id'],
+      'vehicleId': row['vehicle_id'],
+      'facilityId': row['facility_id'],
+      'slotId': row['slot_id'],
+      'status': row['status'],
+      'scheduledArrivalAt': row['scheduled_arrival_at'],
+      'scheduledDepartureAt': row['scheduled_departure_at'],
+      'createdAt': row['created_at'],
+      'updatedAt': row['updated_at'],
+    });
   }
 }

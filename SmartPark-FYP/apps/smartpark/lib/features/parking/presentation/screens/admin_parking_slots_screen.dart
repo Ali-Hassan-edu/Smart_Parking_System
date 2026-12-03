@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
+import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/facilities/presentation/providers/parking_facility_provider.dart';
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
@@ -12,7 +16,23 @@ class AdminParkingSlotsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final facilities = ref.watch(facilitiesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Parking slots')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Parking slots'),
+        actions: [
+          IconButton(
+            tooltip: 'Add bay',
+            onPressed: () => context.go(RoutePaths.adminAddSlot),
+            icon: const Icon(Icons.add),
+          ),
+          IconButton(
+            tooltip: 'Layout',
+            onPressed: () => context.go(RoutePaths.adminLayoutEditor),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+          ),
+        ],
+      ),
       body: facilities.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -49,6 +69,9 @@ class _FacilitySlots extends ConsumerWidget {
         children: [
           for (final slot in items)
             ListTile(
+              onTap: () => context.go(
+                RoutePaths.adminSlotDetails.replaceFirst(':slotId', slot.id),
+              ),
               title: Text('${slot.code} · ${slot.type.name}'),
               subtitle: Text(
                 'Occupied: ${slot.occupancy.name}. Reserved: ${slot.reservationStatus.name}. Operational: ${slot.operationalAvailability}. Sensor: ${slot.sensorHealth.name}.',

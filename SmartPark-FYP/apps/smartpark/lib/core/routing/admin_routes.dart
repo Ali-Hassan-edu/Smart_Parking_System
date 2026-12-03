@@ -9,7 +9,9 @@ import 'package:smartpark/features/analytics/presentation/screens/admin_analytic
 import 'package:smartpark/features/billing/presentation/screens/admin_create_pricing_rule_screen.dart';
 import 'package:smartpark/features/billing/presentation/screens/admin_pricing_rules_screen.dart';
 import 'package:smartpark/features/bookings/presentation/screens/admin_reservation_details_screen.dart';
+import 'package:smartpark/features/bookings/presentation/screens/admin_booking_calendar_screen.dart';
 import 'package:smartpark/features/bookings/presentation/screens/admin_reservations_screen.dart';
+import 'package:smartpark/features/payments/presentation/screens/admin_refund_screen.dart';
 import 'package:smartpark/features/device_health/presentation/screens/admin_sensor_details_screen.dart';
 import 'package:smartpark/features/device_health/presentation/screens/admin_sensor_health_screen.dart';
 import 'package:smartpark/features/facilities/presentation/screens/admin_add_facility_screen.dart';
@@ -48,6 +50,16 @@ final adminRoutes = <RouteBase>[
     path: RoutePaths.adminReservations,
     name: RouteNames.adminReservations,
     builder: (context, state) => const AdminReservationsScreen(),
+  ),
+  GoRoute(
+    path: RoutePaths.adminBookingCalendar,
+    name: RouteNames.adminBookingCalendar,
+    builder: (context, state) => const AdminBookingCalendarScreen(),
+  ),
+  GoRoute(
+    path: RoutePaths.adminRefunds,
+    name: RouteNames.adminRefunds,
+    builder: (context, state) => const AdminRefundScreen(),
   ),
   GoRoute(
     path: RoutePaths.adminTransactions,

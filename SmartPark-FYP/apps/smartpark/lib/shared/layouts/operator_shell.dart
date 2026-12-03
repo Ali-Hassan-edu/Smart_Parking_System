@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_dimensions.dart';
-import 'package:smartpark/shared/widgets/navigation/app_topbar.dart';
+import 'package:smartpark/shared/navigation/staff_shell_keys.dart';
 import 'package:smartpark/shared/widgets/navigation/mobile_drawer.dart';
 import 'package:smartpark/shared/widgets/navigation/operator_sidebar.dart';
 
@@ -14,7 +14,6 @@ class OperatorShell extends StatefulWidget {
 }
 
 class _OperatorShellState extends State<OperatorShell> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _collapsed = false;
 
   @override
@@ -22,7 +21,7 @@ class _OperatorShellState extends State<OperatorShell> {
     final wide =
         MediaQuery.sizeOf(context).width >= AppDimensions.tabletBreakpoint;
     return Scaffold(
-      key: _scaffoldKey,
+      key: operatorShellKey,
       drawer: wide ? null : const MobileDrawer(items: destinations),
       body: Row(
         children: [
@@ -31,19 +30,7 @@ class _OperatorShellState extends State<OperatorShell> {
               collapsed: _collapsed,
               onToggle: () => setState(() => _collapsed = !_collapsed),
             ),
-          Expanded(
-            child: Column(
-              children: [
-                AppTopbar(
-                  title: 'Operator',
-                  onMenu: wide
-                      ? null
-                      : () => _scaffoldKey.currentState?.openDrawer(),
-                ),
-                Expanded(child: widget.child),
-              ],
-            ),
-          ),
+          Expanded(child: widget.child),
         ],
       ),
     );
