@@ -6,7 +6,7 @@ import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/shared/navigation/driver_side_menu.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/shared/widgets/common/account_menu.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -14,38 +14,47 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authSessionControllerProvider).session;
+    final name = session?.fullName.trim().isNotEmpty == true ? session!.fullName.trim() : 'Driver';
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(leading: const DriverMenuButton(), title: const Text('Profile')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          Text(
-            session?.fullName.isNotEmpty == true ? session!.fullName : 'Driver',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(session?.email ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
-          Text(session?.role.name ?? ''),
+          AccountHeader(name: name, email: session?.email ?? '', role: session?.role.name ?? 'driver'),
           const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            label: 'My vehicles',
-            onPressed: () => context.go(RoutePaths.myVehicles),
+          MenuPanel(
+            title: 'Account',
+            actions: [
+              MenuAction(
+                icon: Icons.directions_car_outlined,
+                label: 'My vehicles',
+                subtitle: 'Plates used for reservations',
+                onTap: () => context.go(RoutePaths.myVehicles),
+              ),
+              MenuAction(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+                subtitle: 'Profile, appearance, and history',
+                onTap: () => context.go(RoutePaths.settings),
+              ),
+            ],
           ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Settings',
-            onPressed: () => context.go(RoutePaths.settings),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Sign out',
-            onPressed: () async {
-              await ref.read(authSessionControllerProvider.notifier).logout();
-              if (context.mounted) {
-                context.go(RoutePaths.login);
-              }
-            },
+          const SizedBox(height: AppSpacing.md),
+          MenuPanel(
+            actions: [
+              MenuAction(
+                icon: Icons.logout,
+                label: 'Sign out',
+                destructive: true,
+                onTap: () async {
+                  await ref.read(authSessionControllerProvider.notifier).logout();
+                  if (context.mounted) {
+                    context.go(RoutePaths.login);
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),

@@ -14,7 +14,6 @@ import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
 import 'package:smartpark/features/facilities/presentation/providers/parking_facility_provider.dart';
 import 'package:smartpark/features/sessions/presentation/providers/parking_lifecycle_provider.dart';
 import 'package:smartpark/features/wallet/presentation/providers/demo_wallet_provider.dart';
-import 'package:smartpark/features/guidance/presentation/widgets/driver_visit_map.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class ParkingGuidanceScreen extends ConsumerStatefulWidget {
@@ -28,7 +27,6 @@ class ParkingGuidanceScreen extends ConsumerStatefulWidget {
 
 class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
   Future<Map<String, dynamic>>? _booking;
-  VisitMotion? _hold;
   bool _busy = false;
 
   @override
@@ -56,7 +54,7 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
     final session = ref.watch(activeParkingSessionProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Live vehicle')),
+      appBar: AppBar(leading: const AppBackButton(), title: const Text('Your visit')),
       body: FutureBuilder<Map<String, dynamic>>(
         future: _booking,
         builder: (context, bookingSnap) {
@@ -81,7 +79,6 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
               final phase = _phaseFor(session.asData?.value, '${booking['id']}');
               final paid = '${session.asData?.value?['paymentStatus']}' == 'paid';
               final target = items.where((slot) => slot.id == booking['slot_id']).firstOrNull;
-              final motion = _motion(phase);
               return ListView(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
@@ -91,14 +88,6 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text('${facility?.name ?? 'Parking'} · ${booking['reference_code']}'),
-                  const SizedBox(height: 16),
-                  DriverVisitMap(
-                    slots: items,
-                    slotId: '${booking['slot_id']}',
-                    reservedSlotIds: {'${booking['slot_id']}'},
-                    motion: motion,
-                    onFinished: () => _onMotionFinished('${session.asData?.value?['sessionId']}', phase),
-                  ),
                   const SizedBox(height: 16),
                   if (phase == 'confirmed' && '${booking['status']}' == 'confirmed') ...[
                     PrimaryButton(
@@ -125,14 +114,9 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
                     ),
                   if (paid && (phase == 'parked' || phase == 'exiting'))
                     PrimaryButton(
-                      label: _hold == VisitMotion.drivingOut ? 'Leaving' : 'Leave parking',
+                      label: _busy ? 'Leaving' : 'Leave parking',
                       icon: Icons.logout,
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _hold = VisitMotion.drivingOut;
-                              _busy = true;
-                            }),
+                      onPressed: _busy ? null : () => _leave('${session.asData?.value?['sessionId']}'),
                     ),
                 ],
               );
@@ -153,39 +137,24 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
       return;
     }
     try {
-      await ref.read(parkingLifecycleApiProvider).presentOwnTicket(token);
+      final result = await ref.read(parkingLifecycleApiProvider).presentOwnTicket(token);
+      ref.invalidate(latestEntryRequestProvider(bookingId));
       ref.invalidate(activeParkingSessionProvider);
       ref.invalidate(myBookingsProvider);
       ref.invalidate(facilitySlotsProvider);
-      if (mounted) {
-        setState(() => _hold = VisitMotion.drivingIn);
+      if (result['queued'] == true) {
+        _tell('Pass verified. Wait at the barrier for the gate operator.');
       }
     } on ApiException catch (error) {
       _tell(error.message);
     }
   }
 
-  Future<void> _park(String sessionId) async {
-    if (sessionId.isEmpty || sessionId == 'null') {
-      _tell('The visit is not active yet.');
-      return;
-    }
-    try {
-      await ref.read(parkingLifecycleApiProvider).parkOwnVehicle(sessionId);
-      ref.invalidate(activeParkingSessionProvider);
-      ref.invalidate(facilitySlotsProvider);
-    } on ApiException catch (error) {
-      _tell(error.message);
-    }
-  }
-
   Future<void> _leave(String sessionId) async {
+    setState(() => _busy = true);
     if (sessionId.isEmpty || sessionId == 'null') {
       if (mounted) {
-        setState(() {
-          _busy = false;
-          _hold = null;
-        });
+        setState(() => _busy = false);
       }
       _tell('The visit is not active yet.');
       return;
@@ -207,10 +176,7 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
       context.go(RoutePaths.parkingReceipt.replaceFirst(':receiptId', '$receiptId'));
     } on ApiException catch (error) {
       if (mounted) {
-        setState(() {
-          _busy = false;
-          _hold = null;
-        });
+        setState(() => _busy = false);
       }
       _tell(error.message);
     }
@@ -263,42 +229,6 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  VisitMotion _motion(String phase) {
-    if (_hold == VisitMotion.drivingOut) {
-      return VisitMotion.drivingOut;
-    }
-    if (_hold == VisitMotion.drivingIn) {
-      return VisitMotion.drivingIn;
-    }
-    if (_hold == VisitMotion.parked && phase != 'parked' && phase != 'exiting') {
-      return VisitMotion.parked;
-    }
-    return switch (phase) {
-      'arriving' => VisitMotion.drivingIn,
-      'parked' => VisitMotion.parked,
-      'exiting' => VisitMotion.drivingOut,
-      _ => VisitMotion.waiting,
-    };
-  }
-
-  Future<void> _onMotionFinished(String sessionId, String phase) async {
-    var id = sessionId;
-    if (id.isEmpty || id == 'null') {
-      final parking = await ref.read(activeParkingSessionProvider.future);
-      id = parking?['sessionId']?.toString() ?? '';
-    }
-    if (_hold == VisitMotion.drivingOut || phase == 'exiting') {
-      await _leave(id);
-      return;
-    }
-    if (_hold == VisitMotion.drivingIn || phase == 'arriving') {
-      if (mounted) {
-        setState(() => _hold = VisitMotion.parked);
-      }
-      await _park(id);
-    }
-  }
-
   String _phaseFor(Map<String, dynamic>? session, String bookingId) {
     if (session == null || '${session['bookingId']}' != bookingId) {
       return 'confirmed';
@@ -309,10 +239,10 @@ class _ParkingGuidanceScreenState extends ConsumerState<ParkingGuidanceScreen> {
   String _status(String phase, bool paid, String? code) {
     final bay = code ?? 'your bay';
     return switch (phase) {
-      'arriving' => 'Driving to $bay',
+      'arriving' => 'Authorized. The browser yard is driving to $bay',
       'parked' when paid => 'Ready to leave $bay',
       'parked' => 'Parked at $bay',
-      'exiting' => 'Leaving $bay',
+      'exiting' => 'The browser yard is leaving $bay',
       'completed' => 'Parking completed',
       _ => 'Bay $bay is yours',
     };

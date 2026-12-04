@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/features/tickets/presentation/providers/parking_ticket_provider.dart';
 import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
@@ -46,8 +47,8 @@ class QrTicketScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text('Booking ${item.bookingId}'),
-                  Text('Arrival ${item.issuedAt.toLocal()}'),
-                  Text('Hold expires ${item.expiresAt.toLocal()}'),
+                  Text('Arrival ${DateTimeUtils.formatDate(item.issuedAt)} · ${DateTimeUtils.formatTime(item.issuedAt)}'),
+                  Text('Hold expires ${DateTimeUtils.formatDate(item.expiresAt)} · ${DateTimeUtils.formatTime(item.expiresAt)}'),
                   const SizedBox(height: AppSpacing.sm),
                   const Text(
                     'The code is an opaque ticket token. It does not contain personal details.',

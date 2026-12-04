@@ -39,7 +39,7 @@ class PlaceholderScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             const AppCard(
               child: Text(
-                'Phase 1 placeholder. The final layout will follow the Google Stitch design for this screen.',
+                'This section is not part of the current facility flow.',
               ),
             ),
             if (actions.isNotEmpty) ...[

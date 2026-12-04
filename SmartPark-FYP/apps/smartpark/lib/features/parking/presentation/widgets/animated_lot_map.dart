@@ -4,6 +4,7 @@ import 'package:smartpark/core/enums/slot_type.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/simulation/presentation/painters/twin_painter.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 
 class AnimatedLotMap extends StatefulWidget {
   const AnimatedLotMap({
@@ -62,7 +63,7 @@ class _AnimatedLotMapState extends State<AnimatedLotMap> with SingleTickerProvid
           animation: _pulse,
           builder: (context, _) {
             return AspectRatio(
-              aspectRatio: 520 / 280,
+              aspectRatio: YardDesign.aspect,
               child: GestureDetector(
                 key: _mapKey,
                 onTapUp: (details) => _select(details.globalPosition),
@@ -108,7 +109,7 @@ class _AnimatedLotMapState extends State<AnimatedLotMap> with SingleTickerProvid
     if (width == 0 || height == 0) {
       return;
     }
-    final design = Offset(local.dx / width * 520, local.dy / height * 280);
+    final design = Offset(local.dx / width * YardDesign.width, local.dy / height * YardDesign.height);
     for (final slot in widget.slots) {
       final rect = Rect.fromLTWH(
         slot.x == 0 ? 40 : slot.x,

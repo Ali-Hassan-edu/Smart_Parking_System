@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/enums/occupancy_status.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 
 class ParkingBayBoard extends StatelessWidget {
   const ParkingBayBoard({
@@ -18,7 +19,7 @@ class ParkingBayBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 520 / 280,
+      aspectRatio: YardDesign.aspect,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.primary,
@@ -72,12 +73,12 @@ class ParkingBayBoard extends StatelessWidget {
 
   double _x(ParkingSlot slot, double width) {
     final raw = slot.x == 0 ? 40.0 : slot.x;
-    return (raw / 520) * width;
+    return (raw / YardDesign.width) * width;
   }
 
   double _y(ParkingSlot slot, double height) {
     final raw = slot.y == 0 ? 40.0 : slot.y;
-    return (raw / 280) * height;
+    return (raw / YardDesign.height) * height;
   }
 }
 

@@ -37,7 +37,8 @@ GoRouter createAppRouter(Ref ref) {
           return AuthGuard.redirect(
             signedIn: auth.signedIn,
             role: auth.session?.role,
-            location: state.uri.path,
+            location: state.uri.toString(),
+            restoring: auth.isLoading && auth.session == null,
           );
         },
         builder: (context, state, child) => DriverShell(child: child),
@@ -50,7 +51,8 @@ GoRouter createAppRouter(Ref ref) {
             signedIn: auth.signedIn,
             role: auth.session?.role,
             requiredRole: UserRole.administrator,
-            location: state.uri.path,
+            location: state.uri.toString(),
+            restoring: auth.isLoading && auth.session == null,
           );
         },
         builder: (context, state, child) => AdminShell(child: child),
@@ -63,7 +65,8 @@ GoRouter createAppRouter(Ref ref) {
             signedIn: auth.signedIn,
             role: auth.session?.role,
             requiredRole: UserRole.operator,
-            location: state.uri.path,
+            location: state.uri.toString(),
+            restoring: auth.isLoading && auth.session == null,
           );
         },
         builder: (context, state, child) => OperatorShell(child: child),

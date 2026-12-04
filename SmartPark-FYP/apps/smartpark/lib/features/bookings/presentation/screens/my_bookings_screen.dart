@@ -6,12 +6,14 @@ import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/features/bookings/domain/entities/booking.dart';
 import 'package:smartpark/features/bookings/presentation/providers/booking_provider.dart';
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/bookings/presentation/widgets/booking_month_calendar.dart';
 import 'package:smartpark/shared/navigation/driver_side_menu.dart';
 import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/shared/widgets/status/booking_status_badge.dart';
 
 class MyBookingsScreen extends ConsumerWidget {
   const MyBookingsScreen({super.key});
@@ -29,6 +31,7 @@ class MyBookingsScreen extends ConsumerWidget {
           children: [
             PrimaryButton(
               label: 'Create booking',
+              icon: Icons.add,
               onPressed: () => context.go(RoutePaths.createBooking),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -56,22 +59,32 @@ class _ActiveBookingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final start = booking.scheduledStart.toLocal();
-    final clock = '${start.year}-${start.month.toString().padLeft(2, '0')}-${start.day.toString().padLeft(2, '0')} ${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(booking.status == BookingStatus.checkedIn ? 'Checked in' : 'Reserved', style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(clock),
-          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Current visit', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)),
+              ),
+              BookingStatusBadge(status: booking.status),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(DateTimeUtils.formatDayHeading(start), style: const TextStyle(color: AppColors.onSurface)),
+          Text(
+            DateTimeUtils.formatRange(booking.scheduledStart, booking.scheduledEnd),
+            style: const TextStyle(color: AppColors.secondaryText),
+          ),
           Wrap(
             spacing: 8,
             children: [

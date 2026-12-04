@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/enums/booking_status.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/shared/widgets/status/status_badge.dart';
 
 class BookingStatusBadge extends StatelessWidget {
@@ -18,6 +19,6 @@ class BookingStatusBadge extends StatelessWidget {
       BookingStatus.completed => AppColors.secondaryText,
       BookingStatus.pending => AppColors.reserved,
     };
-    return StatusBadge(label: status.name, color: color);
+    return StatusBadge(label: DateTimeUtils.words(status.name), color: color);
   }
 }

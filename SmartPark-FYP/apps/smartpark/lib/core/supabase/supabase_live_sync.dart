@@ -36,6 +36,8 @@ class SupabaseLiveSync extends Notifier<String> {
       'wallets',
       'notifications',
       'alerts',
+      'gate_events',
+      'entry_requests',
     ]) {
       channel.onPostgresChanges(
         event: PostgresChangeEvent.all,

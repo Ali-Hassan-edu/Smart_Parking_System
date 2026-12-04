@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/supabase/supabase_gateway.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/core/utils/uuid_utils.dart';
@@ -76,13 +77,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
       ref.invalidate(demoWalletProvider);
       ref.invalidate(activeParkingSessionProvider);
-      setState(() => _paidMessage = 'Paid ${minorLabel(result['amountMinor'])} from the demo wallet.');
+      final balance = await _walletBalance();
+      setState(() {
+        _paidMessage = 'Paid ${minorLabel(result['amountMinor'])} from the demo wallet.';
+        final quote = _quote;
+        if (quote != null && balance != null) {
+          _quote = {...quote, 'walletBalanceMinor': balance};
+        }
+      });
     } on ApiException catch (error) {
       setState(() => _error = error.message);
     } finally {
       if (mounted) {
         setState(() => _busy = false);
       }
+    }
+  }
+
+  /// The balance after payment, read from the wallet itself rather than the quote taken before paying.
+  Future<int?> _walletBalance() async {
+    try {
+      final client = SupabaseGateway.requireClient();
+      final userId = client.auth.currentUser?.id;
+      if (userId == null) {
+        return null;
+      }
+      final row = await client.from('wallets').select('balance_minor').eq('user_id', userId).maybeSingle();
+      final value = row?['balance_minor'];
+      return value is num ? value.toInt() : null;
+    } catch (_) {
+      return null;
     }
   }
 

@@ -180,12 +180,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen> {
                   ),
                 ),
               if (phase == 'arriving')
-                PrimaryButton(
-                  label: _busy ? 'Recording the bay' : 'I am parked in the bay',
-                  icon: Icons.local_parking,
-                  onPressed: _busy ? null : () => _park(sessionId),
+                const Text(
+                  'Drive to the bay. The bay sensor confirms parking automatically.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 )
-              else if (paid && (phase == 'parked' || phase == 'exiting'))
+              else if (phase == 'exiting')
+                const Text(
+                  'Exit authorized. The visit completes when the bay sensor reads empty.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                )
+              else if (paid && phase == 'parked')
                 PrimaryButton(
                   label: _busy ? 'Leaving' : 'Leave parking',
                   icon: Icons.logout,
@@ -218,24 +222,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen> {
         },
       ),
     );
-  }
-
-  Future<void> _park(String sessionId) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref.read(parkingLifecycleApiProvider).parkOwnVehicle(sessionId);
-      ref.invalidate(activeParkingSessionProvider);
-      ref.invalidate(facilitySlotsProvider);
-    } on ApiException catch (error) {
-      setState(() => _error = error.message);
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
   }
 
   Future<void> _leave(String sessionId) async {

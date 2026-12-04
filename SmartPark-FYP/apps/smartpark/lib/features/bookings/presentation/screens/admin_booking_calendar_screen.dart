@@ -4,6 +4,7 @@ import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class AdminBookingCalendarScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _AdminBookingCalendarScreenState extends State<AdminBookingCalendarScreen>
                 children: [
                   for (final status in ['all', 'confirmed', 'checked_in', 'completed', 'cancelled', 'expired'])
                     ChoiceChip(
-                      label: Text(status),
+                      label: Text(status == 'all' ? 'All' : DateTimeUtils.words(status)),
                       selected: _status == status,
                       onSelected: (_) => setState(() => _status = status),
                     ),
@@ -59,7 +60,13 @@ class _AdminBookingCalendarScreenState extends State<AdminBookingCalendarScreen>
               Row(
                 children: [
                   IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: const Icon(Icons.chevron_left)),
-                  Expanded(child: Text('${_month.year}-${_month.month.toString().padLeft(2, '0')}', textAlign: TextAlign.center)),
+                  Expanded(
+                    child: Text(
+                      DateTimeUtils.formatMonth(_month),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                    ),
+                  ),
                   IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: const Icon(Icons.chevron_right)),
                 ],
               ),
@@ -90,8 +97,8 @@ class _AdminBookingCalendarScreenState extends State<AdminBookingCalendarScreen>
               if (selected.isEmpty) const Text('No reservations on this day.'),
               for (final row in selected)
                 ListTile(
-                  title: Text('${row['reference_code']} · ${row['status']}'),
-                  subtitle: Text('${row['scheduled_arrival_at']} – ${row['scheduled_departure_at']}'),
+                  title: Text('${row['reference_code']} · ${DateTimeUtils.words('${row['status']}')}'),
+                  subtitle: Text(_when(row)),
                   onTap: () => context.go(RoutePaths.adminReservationDetails.replaceFirst(':bookingId', '${row['id']}')),
                 ),
             ],
@@ -103,5 +110,14 @@ class _AdminBookingCalendarScreenState extends State<AdminBookingCalendarScreen>
 
   bool _sameDay(DateTime left, DateTime right) {
     return left.year == right.year && left.month == right.month && left.day == right.day;
+  }
+
+  String _when(Map<String, dynamic> row) {
+    final start = DateTime.tryParse('${row['scheduled_arrival_at']}');
+    final end = DateTime.tryParse('${row['scheduled_departure_at']}');
+    if (start == null || end == null) {
+      return 'Time unavailable';
+    }
+    return '${DateTimeUtils.formatDate(start)} · ${DateTimeUtils.formatRange(start, end)}';
   }
 }

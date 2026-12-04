@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/enums/booking_status.dart';
 import 'package:smartpark/core/enums/occupancy_status.dart';
+import 'package:smartpark/core/enums/slot_type.dart';
+import 'package:smartpark/core/enums/vehicle_type.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/storage/secure_storage_service.dart';
@@ -13,11 +16,11 @@ import 'package:smartpark/features/bookings/domain/entities/booking.dart';
 import 'package:smartpark/features/bookings/domain/entities/booking_request.dart';
 import 'package:smartpark/features/bookings/presentation/providers/booking_provider.dart';
 import 'package:smartpark/features/facilities/presentation/providers/parking_facility_provider.dart';
-import 'package:smartpark/features/guidance/presentation/widgets/driver_visit_map.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/parking/presentation/widgets/parking_bay_board.dart';
 import 'package:smartpark/features/sessions/presentation/providers/parking_lifecycle_provider.dart';
+import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 import 'package:smartpark/features/vehicles/presentation/providers/vehicle_provider.dart';
 import 'package:smartpark/features/wallet/presentation/providers/demo_wallet_provider.dart';
 import 'package:smartpark/shared/navigation/driver_side_menu.dart';
@@ -31,7 +34,6 @@ class DriverHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
-  VisitMotion? _hold;
   bool _busy = false;
   String? _error;
 
@@ -50,10 +52,14 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         .where((item) => item.status == BookingStatus.confirmed || item.status == BookingStatus.checkedIn)
         .toList();
     final booking = _bookingFor(active, parking);
-    final phase = _phase(parking, booking);
+    final request = booking == null ? null : ref.watch(latestEntryRequestProvider(booking.id)).asData?.value;
+    var phase = _phase(parking, booking);
+    if (phase == 'confirmed' && request?['status'] == 'waiting') {
+      phase = 'at_gate';
+    }
+    final refused = phase == 'confirmed' && request?['status'] == 'rejected' ? '${request?['reason'] ?? ''}' : null;
     final paid = parking?['paymentStatus']?.toString() == 'paid';
     final slot = slots.where((item) => item.id == booking?.slotId).firstOrNull;
-    final motion = _motion(phase);
     final facilityId = facility?.id;
     final reservedIds = {
       for (final item in active) item.slotId,
@@ -76,13 +82,29 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         children: [
           Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.secondaryText)),
           const SizedBox(height: 6),
-          Text(headline, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.primary, height: 1.15)),
+          Text(headline, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary, height: 1.2)),
           const SizedBox(height: 8),
           Text(detail, style: const TextStyle(fontSize: 16, color: AppColors.onSurface, height: 1.35)),
+          if (booking != null && phase == 'confirmed') ...[
+            const SizedBox(height: 8),
+            Text(
+              'Arrive ${DateTimeUtils.formatDate(booking.scheduledStart)} at ${DateTimeUtils.formatTime(booking.scheduledStart)}.',
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+            ),
+          ],
+          if (refused != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'The gate operator refused entry${refused.isEmpty ? '' : ': $refused'}. Speak to the operator, then present the pass again.',
+              style: const TextStyle(color: AppColors.occupied, fontWeight: FontWeight.w700),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, style: const TextStyle(color: AppColors.occupied, fontWeight: FontWeight.w700)),
           ],
+          const SizedBox(height: 12),
+          if (facility == null) const LinearProgressIndicator(),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -93,12 +115,12 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
               _Count(label: 'Occupied', count: occupied, color: AppColors.occupied),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           if (showAction)
             PrimaryButton(
               label: _buttonLabel(booking, slot?.code, phase, paid, vehicles.isEmpty),
               icon: _buttonIcon(booking, phase, paid, vehicles.isEmpty),
-              onPressed: _busy || facilityId == null || motion == VisitMotion.drivingIn
+              onPressed: _busy || facilityId == null || phase == 'arriving' || phase == 'at_gate' || phase == 'exiting'
                   ? null
                   : () => _act(facilityId, booking, parking, phase, paid, vehicles.isEmpty),
             ),
@@ -107,17 +129,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
               onPressed: _busy ? null : () => _cancel(booking.id),
               child: const Text('Cancel this booking'),
             ),
-          const SizedBox(height: 12),
-          if (facility == null)
-            const LinearProgressIndicator()
-          else ...[
-            DriverVisitMap(
-              slots: slots,
-              slotId: booking?.slotId,
-              reservedSlotIds: reservedIds,
-              motion: booking == null ? VisitMotion.gone : motion,
-              onFinished: _onMotionFinished,
-            ),
+          if (facility != null) ...[
             const SizedBox(height: 16),
             const Text('All bays', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.primary)),
             const SizedBox(height: 8),
@@ -129,7 +141,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
                 crossAxisCount: 2,
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
-                childAspectRatio: 2.2,
+                childAspectRatio: 1.7,
               ),
               itemBuilder: (context, index) {
                 final item = slots[index];
@@ -149,24 +161,6 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         ],
       ),
     );
-  }
-
-  VisitMotion _motion(String phase) {
-    if (_hold == VisitMotion.drivingOut) {
-      return VisitMotion.drivingOut;
-    }
-    if (_hold == VisitMotion.drivingIn) {
-      return VisitMotion.drivingIn;
-    }
-    if (_hold == VisitMotion.parked && phase != 'parked' && phase != 'exiting') {
-      return VisitMotion.parked;
-    }
-    return switch (phase) {
-      'arriving' => VisitMotion.drivingIn,
-      'parked' => VisitMotion.parked,
-      'exiting' => VisitMotion.drivingOut,
-      _ => VisitMotion.waiting,
-    };
   }
 
   Booking? _bookingFor(List<Booking> active, Map<String, dynamic>? parking) {
@@ -196,7 +190,8 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
     }
     final bay = code ?? 'your bay';
     return switch (phase) {
-      'arriving' => 'Step 3 · Driving to $bay',
+      'at_gate' => 'Step 3 · Waiting at the gate',
+      'arriving' => 'Step 3 · Authorized for $bay',
       'parked' when paid => 'Step 5 · Leave $bay',
       'parked' => 'Step 4 · Pay the fee',
       'exiting' => 'Step 5 · Leaving $bay',
@@ -213,20 +208,18 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
     }
     final bay = code ?? 'the assigned bay';
     return switch (phase) {
-      'arriving' => 'Authorized. Watch the vehicle drive into $bay.',
-      'parked' when paid => 'The fee is paid. Tap Leave parking and watch the vehicle drive out.',
-      'parked' => 'The vehicle is in $bay. Pay the fee, then it can leave.',
-      'exiting' => 'Watch the vehicle drive out through the exit.',
-      _ => 'The bay is reserved. At the gate, tap I\'m here. The gate authorizes you, then the vehicle drives into $bay.',
+      'at_gate' => 'Your QR pass was verified. The gate operator is checking the vehicle and will open the barrier.',
+      'arriving' => 'Entry approved. Drive to $bay. The bay sensor confirms when you are parked.',
+      'parked' when paid => 'The fee is paid. Tap Leave parking and drive to the exit gate.',
+      'parked' => 'The bay sensor confirmed the vehicle in $bay. Pay the fee before leaving.',
+      'exiting' => 'Exit authorized. The visit completes when the bay sensor reads empty. The receipt then appears in notifications and history.',
+      _ => 'The bay is reserved. At the entry gate, tap I\'m here to present your QR pass. You can do this from 15 minutes before the booked arrival.',
     };
   }
 
   String _buttonLabel(Booking? booking, String? code, String phase, bool paid, bool noVehicle) {
-    if (_busy && _hold == VisitMotion.drivingIn) {
-      return 'Driving to ${code ?? 'the bay'}';
-    }
-    if (_busy && _hold == VisitMotion.drivingOut) {
-      return 'Leaving';
+    if (_busy) {
+      return 'Working';
     }
     if (noVehicle) {
       return 'Add a vehicle';
@@ -235,10 +228,11 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       return 'Tap a free bay';
     }
     return switch (phase) {
-      'arriving' => _hold == VisitMotion.parked ? 'Try again' : 'Driving to ${code ?? 'the bay'}',
+      'at_gate' => 'Waiting for the operator',
+      'arriving' => 'Driving to the bay',
       'parked' when paid => 'Leave parking',
       'parked' => 'Pay the fee',
-      'exiting' => 'Leave parking',
+      'exiting' => 'Leaving',
       _ => 'I\'m here',
     };
   }
@@ -278,10 +272,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       await _arrive(booking.id);
       return;
     }
-    if (phase == 'arriving') {
-      final sessionId = parking?['sessionId']?.toString() ?? '';
-      setState(() => _hold = VisitMotion.parked);
-      await _park(sessionId);
+    if (phase == 'arriving' || phase == 'at_gate') {
       return;
     }
     if (phase == 'parked' && !paid) {
@@ -292,30 +283,8 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       return;
     }
     if (paid || phase == 'exiting') {
-      setState(() {
-        _hold = VisitMotion.drivingOut;
-        _error = null;
-        _busy = true;
-      });
-    }
-  }
-
-  Future<void> _onMotionFinished() async {
-    var parking = ref.read(activeParkingSessionProvider).asData?.value;
-    if (parking == null || parking['sessionId'] == null) {
-      parking = await ref.read(activeParkingSessionProvider.future);
-    }
-    final sessionId = parking?['sessionId']?.toString() ?? '';
-    final phase = parking?['phase']?.toString() ?? '';
-    if (_hold == VisitMotion.drivingOut || phase == 'exiting') {
+      final sessionId = parking?['sessionId']?.toString() ?? '';
       await _depart(sessionId);
-      return;
-    }
-    if (_hold == VisitMotion.drivingIn || phase == 'arriving') {
-      if (mounted) {
-        setState(() => _hold = VisitMotion.parked);
-      }
-      await _park(sessionId);
     }
   }
 
@@ -334,14 +303,12 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
     });
     try {
       await ref.read(parkingLifecycleApiProvider).presentOwnTicket(token);
+      ref.invalidate(latestEntryRequestProvider(bookingId));
       ref.invalidate(activeParkingSessionProvider);
       ref.invalidate(myBookingsProvider);
       ref.invalidate(facilitySlotsProvider);
       if (mounted) {
-        setState(() {
-          _hold = VisitMotion.drivingIn;
-          _busy = false;
-        });
+        setState(() => _busy = false);
       }
     } on ApiException catch (error) {
       if (mounted) {
@@ -353,28 +320,15 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
     }
   }
 
-  Future<void> _park(String sessionId) async {
-    if (sessionId.isEmpty) {
-      setState(() => _error = 'The visit is not active yet.');
-      return;
-    }
-    try {
-      await ref.read(parkingLifecycleApiProvider).parkOwnVehicle(sessionId);
-      ref.invalidate(activeParkingSessionProvider);
-      ref.invalidate(facilitySlotsProvider);
-    } on ApiException catch (error) {
-      if (mounted) {
-        setState(() => _error = error.message);
-      }
-    }
-  }
-
   Future<void> _depart(String sessionId) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     if (sessionId.isEmpty) {
       setState(() {
         _error = 'The visit is not active yet.';
         _busy = false;
-        _hold = null;
       });
       return;
     }
@@ -389,10 +343,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         return;
       }
       if (receiptId == null || '$receiptId'.isEmpty) {
-        setState(() {
-          _hold = null;
-          _busy = false;
-        });
+        setState(() => _busy = false);
         return;
       }
       context.go(RoutePaths.parkingReceipt.replaceFirst(':receiptId', '$receiptId'));
@@ -401,21 +352,95 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
         setState(() {
           _error = error.message;
           _busy = false;
-          _hold = null;
         });
       }
     }
   }
 
+  bool _fits(Vehicle vehicle, ParkingSlot slot) {
+    if (slot.type == SlotType.motorcycle) {
+      return vehicle.type == VehicleType.motorcycle;
+    }
+    if (slot.type == SlotType.ev) {
+      return vehicle.type == VehicleType.ev;
+    }
+    return vehicle.type != VehicleType.motorcycle;
+  }
+
+  Future<({DateTime arrival, DateTime departure})?> _chooseWindow(ParkingSlot slot) {
+    return showModalBottomSheet<({DateTime arrival, DateTime departure})>(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Reserve ${slot.code}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                const SizedBox(height: 8),
+                const Text('The bay is held for 15 minutes after the arrival time you choose.'),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    final arrival = DateTime.now().add(const Duration(minutes: 2));
+                    Navigator.pop(sheetContext, (arrival: arrival, departure: arrival.add(const Duration(hours: 1))));
+                  },
+                  child: const Text('Arrive now'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: sheetContext,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 30)),
+                      initialDate: DateTime.now(),
+                    );
+                    if (date == null || !sheetContext.mounted) {
+                      return;
+                    }
+                    final time = await showTimePicker(context: sheetContext, initialTime: TimeOfDay.now());
+                    if (time == null || !sheetContext.mounted) {
+                      return;
+                    }
+                    final arrival = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+                    if (!arrival.isAfter(DateTime.now())) {
+                      setState(() => _error = 'Choose an arrival time that is still ahead.');
+                      Navigator.pop(sheetContext);
+                      return;
+                    }
+                    Navigator.pop(sheetContext, (arrival: arrival, departure: arrival.add(const Duration(hours: 1))));
+                  },
+                  child: const Text('Reserve a later hour'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _bookSlot(ParkingSlot slot) async {
-    final vehicles = ref.read(myVehiclesProvider).asData?.value ?? const [];
+    final vehicles = ref.read(myVehiclesProvider).asData?.value ?? const <Vehicle>[];
     if (vehicles.isEmpty) {
       setState(() => _error = 'Add a vehicle before reserving a bay.');
       return;
     }
-    final vehicle = vehicles.where((item) => item.isDefault).firstOrNull ?? vehicles.first;
-    final arrival = DateTime.now().add(const Duration(minutes: 2));
-    final departure = arrival.add(const Duration(hours: 1));
+    final matching = vehicles.where((item) => _fits(item, slot)).toList();
+    if (matching.isEmpty) {
+      setState(() => _error = 'None of your vehicles can use ${slot.code}.');
+      return;
+    }
+    final vehicle = matching.where((item) => item.isDefault).firstOrNull ?? matching.first;
+    final window = await _chooseWindow(slot);
+    if (window == null || !mounted) {
+      return;
+    }
+    final arrival = window.arrival;
+    final departure = window.departure;
     setState(() {
       _busy = true;
       _error = null;
@@ -432,6 +457,9 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen> {
       );
       ref.invalidate(myBookingsProvider);
       ref.invalidate(facilitySlotsProvider);
+      if (mounted) {
+        context.go(RoutePaths.reviewBooking);
+      }
     } on ApiException catch (error) {
       if (mounted) {
         setState(() => _error = error.message);
@@ -497,8 +525,11 @@ class _Count extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text('$count', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+            Text('$count', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+            ),
           ],
         ),
       ),
@@ -542,8 +573,8 @@ class _BayChoice extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(code, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.primary)),
-                    Text(status, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: color)),
+                    Text(code, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: AppColors.primary)),
+                    Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: color)),
                   ],
                 ),
               ),

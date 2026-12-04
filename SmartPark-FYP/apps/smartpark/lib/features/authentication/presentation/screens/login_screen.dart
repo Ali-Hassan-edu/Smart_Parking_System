@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,10 +96,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: () => context.go(RoutePaths.forgotPassword),
                     child: const Text('Forgot password'),
                   ),
-                  TextButton(
-                    onPressed: () => context.go(RoutePaths.adminLogin),
-                    child: const Text('Staff sign in'),
-                  ),
+                  if (kIsWeb)
+                    TextButton(
+                      onPressed: () => context.go(RoutePaths.adminLogin),
+                      child: const Text('Staff sign in'),
+                    ),
                 ],
               ),
             ),

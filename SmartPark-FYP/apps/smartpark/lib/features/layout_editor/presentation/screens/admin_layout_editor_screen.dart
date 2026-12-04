@@ -6,6 +6,7 @@ import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/parking/presentation/widgets/parking_bay_board.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 import 'package:smartpark/core/enums/occupancy_status.dart';
 import 'package:smartpark/core/enums/sensor_health_status.dart';
 import 'package:smartpark/core/enums/slot_status.dart';
@@ -275,13 +276,13 @@ class _EditorCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 520 / 280,
+      aspectRatio: YardDesign.aspect,
       child: DecoratedBox(
         decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(16)),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            double scaleX(num value) => (value / 520) * constraints.maxWidth;
-            double scaleY(num value) => (value / 280) * constraints.maxHeight;
+            double scaleX(num value) => (value / YardDesign.width) * constraints.maxWidth;
+            double scaleY(num value) => (value / YardDesign.height) * constraints.maxHeight;
             return Stack(
               children: [
                 for (final slot in slots)
@@ -294,8 +295,8 @@ class _EditorCanvas extends StatelessWidget {
                       onTap: () => onSelect('${slot['id']}'),
                       onPanUpdate: (details) => onMove(
                         '${slot['id']}',
-                        details.delta.dx * 520 / constraints.maxWidth,
-                        details.delta.dy * 280 / constraints.maxHeight,
+                        details.delta.dx * YardDesign.width / constraints.maxWidth,
+                        details.delta.dy * YardDesign.height / constraints.maxHeight,
                       ),
                       child: DecoratedBox(
                         decoration: BoxDecoration(

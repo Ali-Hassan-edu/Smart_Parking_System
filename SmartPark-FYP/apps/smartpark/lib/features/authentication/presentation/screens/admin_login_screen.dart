@@ -60,7 +60,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
           onPressed: () => context.go(RoutePaths.login),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: const Text('Administrator login'),
+        title: const Text('Staff sign in'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),

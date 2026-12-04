@@ -80,7 +80,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       return;
     }
     if (auth.signedIn) {
-      context.go(AuthGuard.homeFor(auth.session?.role));
+      context.go(returnPathFrom(GoRouterState.of(context).uri) ?? AuthGuard.homeFor(auth.session?.role));
       return;
     }
     final seen = preferences.getBool(_onboardingKey) ?? false;

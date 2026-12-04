@@ -38,13 +38,18 @@ class ParkingLifecycleApi {
     return _map('decide_entry', {'p_token': token.trim()});
   }
 
+  Future<Map<String, dynamic>> staffOpenEntry(String bookingId) {
+    return _map('staff_open_entry', {'p_booking_id': bookingId});
+  }
+
+  Future<Map<String, dynamic>> staffCollectDemoFee(String sessionId) {
+    return _map('staff_collect_demo_fee', {'p_session_id': sessionId});
+  }
+
   Future<Map<String, dynamic>> presentOwnTicket(String token) {
     return _map('present_own_ticket', {'p_token': token.trim()});
   }
 
-  Future<Map<String, dynamic>> parkOwnVehicle(String sessionId) {
-    return _map('park_own_vehicle', {'p_session_id': sessionId});
-  }
 
   Future<Map<String, dynamic>> departAfterPayment(String sessionId) {
     return _map('depart_after_payment', {'p_session_id': sessionId});

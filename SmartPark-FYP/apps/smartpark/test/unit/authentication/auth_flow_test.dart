@@ -15,7 +15,7 @@ void main() {
     );
   });
 
-  test('a driver cannot enter the administrator shell', () {
+  test('a driver on the phone cannot open the administrator shell', () {
     expect(
       RoleGuard.redirect(
         signedIn: true,
@@ -23,7 +23,7 @@ void main() {
         requiredRole: UserRole.administrator,
         location: RoutePaths.adminDashboard,
       ),
-      RoutePaths.driverHome,
+      RoutePaths.staffOnWeb,
     );
   });
 
@@ -36,5 +36,24 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('a reload waits on the splash while the saved session is read, then returns to the page', () {
+    final target = AuthGuard.redirect(
+      signedIn: false,
+      role: null,
+      location: '/driver/bookings?tab=past',
+      restoring: true,
+    );
+    expect(target, isNotNull);
+    final uri = Uri.parse(target!);
+    expect(uri.path, RoutePaths.splash);
+    expect(returnPathFrom(uri), '/driver/bookings?tab=past');
+  });
+
+  test('the splash only returns to pages inside the app', () {
+    expect(returnPathFrom(Uri.parse('/splash?from=https://example.com')), isNull);
+    expect(returnPathFrom(Uri.parse('/splash?from=//example.com')), isNull);
+    expect(returnPathFrom(Uri.parse('/splash')), isNull);
   });
 }

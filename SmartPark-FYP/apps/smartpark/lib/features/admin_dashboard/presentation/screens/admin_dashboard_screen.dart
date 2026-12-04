@@ -11,6 +11,7 @@ import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/simulation/presentation/widgets/live_fleet_map.dart';
+import 'package:smartpark/shared/navigation/shell_menu.dart';
 import 'package:smartpark/shared/navigation/staff_shell_keys.dart';
 import 'package:smartpark/shared/widgets/brand/smartpark_logo.dart';
 
@@ -37,7 +38,7 @@ class AdminDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Menu',
-          onPressed: openAdminMenu,
+          onPressed: () => ShellMenu.openOf(context, fallback: openAdminMenu),
           icon: const Icon(Icons.menu),
         ),
         title: const SmartParkLogo(compact: true),

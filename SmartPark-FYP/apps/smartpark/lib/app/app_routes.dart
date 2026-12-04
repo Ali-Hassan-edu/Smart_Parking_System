@@ -11,6 +11,7 @@ import 'package:smartpark/features/authentication/presentation/screens/otp_verif
 import 'package:smartpark/features/authentication/presentation/screens/register_screen.dart';
 import 'package:smartpark/features/authentication/presentation/screens/reset_password_screen.dart';
 import 'package:smartpark/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:smartpark/features/authentication/presentation/screens/staff_web_screen.dart';
 import 'package:smartpark/features/splash/presentation/screens/splash_screen.dart';
 
 String? signedInHome(AuthSessionState auth, String location) {
@@ -55,6 +56,11 @@ List<RouteBase> buildPublicRoutes(AuthSessionState Function() readAuth) {
       name: RouteNames.register,
       redirect: (context, state) => signedInHome(readAuth(), state.uri.path),
       builder: (context, state) => const RegisterScreen(),
+    ),
+    GoRoute(
+      path: RoutePaths.staffOnWeb,
+      name: RouteNames.staffOnWeb,
+      builder: (context, state) => const StaffWebScreen(),
     ),
     GoRoute(
       path: RoutePaths.splash,

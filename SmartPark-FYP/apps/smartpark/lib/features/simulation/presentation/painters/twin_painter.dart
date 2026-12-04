@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 
 class TwinBay {
   const TwinBay({
@@ -20,10 +21,11 @@ class TwinBay {
 }
 
 class FleetMark {
-  const FleetMark({required this.at, this.bike = false});
+  const FleetMark({required this.at, this.bike = false, this.angle = 0});
 
   final Offset at;
   final bool bike;
+  final double angle;
 }
 
 class TwinPainter extends CustomPainter {
@@ -58,21 +60,24 @@ class TwinPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.scale(size.width / 520, size.height / 280);
+    canvas.scale(size.width / YardDesign.width, size.height / YardDesign.height);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, 520, 280),
+        const Rect.fromLTWH(0, 0, YardDesign.width, YardDesign.height),
         const Radius.circular(16),
       ),
       Paint()..color = AppColors.primary,
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(16, 124, 488, 36),
-        const Radius.circular(8),
-      ),
-      Paint()..color = AppColors.primaryContainer,
-    );
+    for (final lane in const [
+      Rect.fromLTWH(16, 192, 928, 36),
+      Rect.fromLTWH(28, 84, 904, 28),
+      Rect.fromLTWH(28, 306, 904, 28),
+    ]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(lane, const Radius.circular(8)),
+        Paint()..color = AppColors.primaryContainer,
+      );
+    }
     if (route.length > 1) {
       final path = Path()..moveTo(route.first.dx, route.first.dy);
       for (final point in route.skip(1)) {
@@ -103,8 +108,8 @@ class TwinPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
-      final label = bay.occupied ? 'Occupied' : bay.reserved ? 'Reserved' : 'Free';
-      _text(canvas, bay.code, bay.rect.center - const Offset(0, 7));
+      final label = bay.occupied ? 'Full' : bay.reserved ? 'Held' : 'Free';
+      _text(canvas, bay.code, bay.rect.center - const Offset(0, 6), size: 9);
       _text(canvas, label, bay.rect.center + const Offset(0, 8), size: 8, color: color);
       if (!bay.occupied && !bay.reserved) {
         canvas.drawCircle(
@@ -118,17 +123,17 @@ class TwinPainter extends CustomPainter {
       }
     }
     if (showSensors) {
-      for (final point in const [Offset(36, 142), Offset(96, 142), Offset(400, 142), Offset(470, 142)]) {
-        canvas.drawCircle(point, 5, Paint()..color = AppColors.accent.withValues(alpha: 0.35));
-        canvas.drawCircle(point, 2.5, Paint()..color = AppColors.accent);
+      for (final bay in bays) {
+        final dot = bay.occupied ? AppColors.occupied : bay.reserved ? AppColors.reserved : AppColors.available;
+        canvas.drawCircle(bay.rect.topRight + const Offset(-8, 8), 4, Paint()..color = dot);
       }
     }
-    _gate(canvas, const Offset(78, 124), entryOpen);
-    _gate(canvas, const Offset(442, 124), exitOpen);
-    _text(canvas, 'ENTRY', const Offset(40, 112));
-    _text(canvas, 'EXIT', const Offset(470, 112));
+    _gate(canvas, const Offset(72, YardDesign.laneY - 18), entryOpen);
+    _gate(canvas, const Offset(888, YardDesign.laneY - 18), exitOpen);
+    _text(canvas, 'ENTRY', const Offset(48, YardDesign.laneY - 28));
+    _text(canvas, 'EXIT', const Offset(912, YardDesign.laneY - 28));
     for (final mark in fleet) {
-      _vehicle(canvas, mark.at, 0, mark.bike, roll);
+      _vehicle(canvas, mark.at, mark.angle, mark.bike, roll);
     }
     if (showVehicle) {
       _vehicle(canvas, vehicle, rotation, vehicleIsBike, roll);
@@ -146,6 +151,16 @@ class TwinPainter extends CustomPainter {
         const Radius.circular(6),
       ),
       Paint()..color = AppColors.secondaryContainer,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        bike ? const Rect.fromLTWH(-8, -16, 16, 32) : const Rect.fromLTWH(-22, -9, 44, 18),
+        const Radius.circular(6),
+      ),
+      Paint()
+        ..color = AppColors.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
     );
     if (!bike) {
       canvas.drawRRect(

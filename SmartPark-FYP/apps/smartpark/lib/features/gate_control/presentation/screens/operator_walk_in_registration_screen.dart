@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
-import 'package:smartpark/features/sessions/data/parking_lifecycle_api.dart';
+import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
@@ -19,6 +20,7 @@ class _OperatorWalkInRegistrationScreenState extends State<OperatorWalkInRegistr
   final _plate = TextEditingController();
   String? _facilityId;
   String? _slotId;
+  var _type = 'car';
   var _saving = false;
   String? _message;
   late Future<List<List<Map<String, dynamic>>>> _future;
@@ -28,37 +30,27 @@ class _OperatorWalkInRegistrationScreenState extends State<OperatorWalkInRegistr
     super.initState();
     _future = Future.wait([
       staffRows('facilities', columns: 'id, name, status', orderBy: 'name'),
-      staffRows('parking_slots', columns: 'id, facility_id, code, operational_availability, physical_occupancy', limit: 200),
+      staffRows('parking_slots', columns: 'id, facility_id, code, slot_type, operational_availability, physical_occupancy', limit: 200),
     ]);
   }
 
   Future<void> _save() async {
     if (_slotId == null || _plate.text.trim().isEmpty) {
-      setState(() => _message = 'Choose an available bay and enter a registered plate.');
+      setState(() => _message = 'Choose a free bay and enter the plate.');
       return;
     }
     setState(() => _saving = true);
     try {
-      final now = DateTime.now();
-      final result = await const StaffOperations().registerWalkIn(
+      final result = await const StaffOperations().manualEntry(
         slotId: _slotId!,
         plate: _plate.text.trim(),
-        arrival: now,
-        departure: now.add(const Duration(hours: 1)),
+        vehicleType: _type,
       );
-      final token = '${result['ticketToken'] ?? ''}';
-      try {
-        final entry = await const ParkingLifecycleApi().authorizeEntry(token);
-        if (!mounted) {
-          return;
-        }
-        setState(() => _message = 'Walk-in ${result['referenceCode']} entered. Session ${entry['sessionId']}. Ticket $token');
-      } on ApiException catch (error) {
-        if (!mounted) {
-          return;
-        }
-        setState(() => _message = 'Reservation ${result['referenceCode']} was saved, but entry was not authorized: ${error.message}. Ticket $token');
+      if (!mounted) {
+        return;
       }
+      setState(() => _message = '${result['plate']} is entering ${result['referenceCode']}.');
+      context.go(RoutePaths.operatorDashboard);
     } on ApiException catch (error) {
       setState(() => _message = error.message);
     } finally {
@@ -89,39 +81,84 @@ class _OperatorWalkInRegistrationScreenState extends State<OperatorWalkInRegistr
           }
           final facilities = snapshot.data![0].where((row) => row['status'] != 'disabled').toList();
           final slots = snapshot.data![1].where((row) {
+            final typeMatches = _type == 'motorcycle'
+                ? row['slot_type'] == 'motorcycle'
+                : row['slot_type'] == 'car' || row['slot_type'] == 'ev';
             return row['facility_id'] == _facilityId &&
+                typeMatches &&
                 row['operational_availability'] == 'available' &&
                 row['physical_occupancy'] != 'occupied';
           }).toList();
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              const Text('The plate must already belong to one driver. The reservation uses the normal bay, price, and overlap rules.'),
+              const Text('An unknown plate is admitted here. A plate that already belongs to a driver uses that driver. The vehicle then drives to the bay.'),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<String>(
                 initialValue: facilities.any((item) => item['id'] == _facilityId) ? _facilityId : null,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Facility'),
-                items: [for (final item in facilities) DropdownMenuItem(value: '${item['id']}', child: Text('${item['name']}'))],
+                items: [
+                  for (final item in facilities)
+                    DropdownMenuItem(value: '${item['id']}', child: Text('${item['name']}', overflow: TextOverflow.ellipsis)),
+                ],
                 onChanged: (value) => setState(() {
                   _facilityId = value;
                   _slotId = null;
                 }),
               ),
               const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: _type == 'car'
+                        ? FilledButton(onPressed: () {}, child: const Text('Car'))
+                        : OutlinedButton(
+                            onPressed: () => setState(() {
+                              _type = 'car';
+                              _slotId = null;
+                            }),
+                            child: const Text('Car'),
+                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _type == 'motorcycle'
+                        ? FilledButton(onPressed: () {}, child: const Text('Bike'))
+                        : OutlinedButton(
+                            onPressed: () => setState(() {
+                              _type = 'motorcycle';
+                              _slotId = null;
+                            }),
+                            child: const Text('Bike'),
+                          ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
               DropdownButtonFormField<String>(
+                key: ValueKey('$_facilityId-$_type'),
                 initialValue: slots.any((item) => item['id'] == _slotId) ? _slotId : null,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Available bay'),
-                items: [for (final item in slots) DropdownMenuItem(value: '${item['id']}', child: Text('${item['code']}'))],
+                items: [
+                  for (final item in slots)
+                    DropdownMenuItem(value: '${item['id']}', child: Text('${item['code']}', overflow: TextOverflow.ellipsis)),
+                ],
                 onChanged: (value) => setState(() => _slotId = value),
               ),
               const SizedBox(height: AppSpacing.sm),
-              TextField(controller: _plate, decoration: const InputDecoration(labelText: 'Registered plate')),
+              TextField(
+                controller: _plate,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: 'Plate'),
+              ),
               if (_message != null) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(_message!),
               ],
               const SizedBox(height: AppSpacing.md),
-              PrimaryButton(label: _saving ? 'Saving' : 'Register walk-in', onPressed: _saving ? null : _save),
+              PrimaryButton(label: _saving ? 'Saving' : 'Admit vehicle', onPressed: _saving ? null : _save),
             ],
           );
         },

@@ -61,8 +61,9 @@ ThemeData buildLightTheme() {
         foregroundColor: AppColors.onPrimary,
         disabledBackgroundColor: AppColors.outlineVariant,
         disabledForegroundColor: AppColors.secondaryText,
-        minimumSize: const Size(48, 54),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.1),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
@@ -70,9 +71,10 @@ ThemeData buildLightTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
         backgroundColor: AppColors.surface,
-        minimumSize: const Size(48, 54),
-        side: const BorderSide(color: AppColors.primary, width: 1.5),
-        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        side: const BorderSide(color: AppColors.outlineVariant, width: 1.2),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.1),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
@@ -110,10 +112,11 @@ ThemeData buildLightTheme() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
+      titleTextStyle: const TextStyle(
         color: AppColors.primary,
-        fontSize: 20,
-        fontWeight: FontWeight.w800,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
       ),
       systemOverlayStyle: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -177,6 +180,21 @@ ThemeData buildLightTheme() {
       contentTextStyle: const TextStyle(color: AppColors.onPrimary),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: radius),
+    ),
+    dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+    listTileTheme: const ListTileThemeData(
+      iconColor: AppColors.primary,
+      textColor: AppColors.onSurface,
+      titleTextStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.onSurface),
+      subtitleTextStyle: TextStyle(fontSize: 13, height: 1.35, color: AppColors.secondaryText),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16),
+      minVerticalPadding: 12,
+    ),
+    dataTableTheme: DataTableThemeData(
+      headingTextStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.secondaryText),
+      dataTextStyle: const TextStyle(fontSize: 13, color: AppColors.onSurface),
+      headingRowColor: const WidgetStatePropertyAll(AppColors.surfaceLow),
+      dividerThickness: 1,
     ),
   );
 }

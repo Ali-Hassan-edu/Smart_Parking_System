@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/shared/navigation/shell_destination.dart';
 
 const driverDestinations = <ShellDestination>[
@@ -37,28 +38,57 @@ class DriverBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
-    var index = 0;
-    for (
-      var destinationIndex = 0;
-      destinationIndex < driverDestinations.length;
-      destinationIndex++
-    ) {
-      if (location.startsWith(driverDestinations[destinationIndex].path)) {
-        index = destinationIndex;
-      }
-    }
-    return NavigationBar(
-      selectedIndex: index,
-      onDestinationSelected: (selected) {
-        context.go(driverDestinations[selected].path);
-      },
-      destinations: [
-        for (final destination in driverDestinations)
-          NavigationDestination(
-            icon: Icon(destination.icon),
-            label: destination.label,
-          ),
-      ],
+    return Material(
+      color: AppColors.surface,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SizedBox(
+          height: 62,
+          child: Row(
+          children: [
+            for (final destination in driverDestinations)
+              Expanded(
+                child: InkWell(
+                  onTap: () => context.go(destination.path),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        destination.icon,
+                        size: 22,
+                        color: location.startsWith(destination.path)
+                            ? AppColors.secondary
+                            : AppColors.secondaryText,
+                      ),
+                      const SizedBox(height: 2),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: location.startsWith(destination.path)
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: location.startsWith(destination.path)
+                                ? AppColors.secondary
+                                : AppColors.secondaryText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        ),
+      ),
     );
   }
 }

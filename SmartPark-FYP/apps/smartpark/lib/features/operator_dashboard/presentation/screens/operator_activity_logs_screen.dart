@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
 
 class OperatorActivityLogsScreen extends StatelessWidget {
@@ -30,13 +31,13 @@ class OperatorActivityLogsScreen extends StatelessWidget {
               for (final row in snapshot.data![0])
                 ListTile(
                   title: Text('${row['direction']} · ${row['outcome']}'),
-                  subtitle: Text('${row['created_at']}'),
+                  subtitle: Text(_when(row['created_at'])),
                 ),
               const Text('Sensor events', style: TextStyle(fontWeight: FontWeight.w700)),
               for (final row in snapshot.data![1])
                 ListTile(
                   title: Text('${row['event_type']} · ${row['device_id']}'),
-                  subtitle: Text('${row['occurred_at']}'),
+                  subtitle: Text(_when(row['occurred_at'])),
                 ),
             ],
           );
@@ -44,4 +45,12 @@ class OperatorActivityLogsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+String _when(Object? value) {
+  final parsed = DateTime.tryParse('$value');
+  if (parsed == null) {
+    return '';
+  }
+  return '${DateTimeUtils.formatDate(parsed)} ${DateTimeUtils.formatTime(parsed)}';
 }

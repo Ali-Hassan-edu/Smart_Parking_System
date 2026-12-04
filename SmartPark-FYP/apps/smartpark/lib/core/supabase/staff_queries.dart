@@ -5,6 +5,7 @@ Future<List<Map<String, dynamic>>> staffRows(
   String columns = '*',
   String? orderBy,
   int limit = 100,
+  bool descending = true,
   Map<String, Object> equals = const {},
 }) {
   return SupabaseGateway.guard(() async {
@@ -15,7 +16,7 @@ Future<List<Map<String, dynamic>>> staffRows(
     }
     final rows = orderBy == null
         ? await query.limit(limit)
-        : await query.order(orderBy, ascending: false).limit(limit);
+        : await query.order(orderBy, ascending: !descending).limit(limit);
     return [for (final row in rows) Map<String, dynamic>.from(row as Map)];
   });
 }

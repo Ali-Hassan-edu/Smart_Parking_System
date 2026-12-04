@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
+import 'package:smartpark/shared/navigation/shell_menu.dart';
 
 final driverMenuKey = GlobalKey<ScaffoldState>();
 
@@ -18,7 +19,7 @@ class DriverMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: 'Menu',
-      onPressed: openDriverMenu,
+      onPressed: () => ShellMenu.openOf(context, fallback: openDriverMenu),
       icon: const Icon(Icons.menu),
     );
   }
@@ -52,11 +53,15 @@ class DriverSideMenu extends ConsumerWidget {
                   const SizedBox(height: 16),
                   Text(
                     name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppColors.onPrimary, fontSize: 22, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     session?.email ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Color(0xFFD0E5F9), fontSize: 13),
                   ),
                 ],
@@ -131,8 +136,9 @@ class DriverSideMenu extends ConsumerWidget {
   }
 
   void _go(BuildContext context, String path) {
+    final router = GoRouter.of(context);
     Navigator.pop(context);
-    context.go(path);
+    router.go(path);
   }
 }
 
@@ -155,6 +161,8 @@ class _Item extends StatelessWidget {
       leading: Icon(icon, color: selected ? AppColors.secondary : AppColors.primary),
       title: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           color: selected ? AppColors.secondary : AppColors.onSurface,

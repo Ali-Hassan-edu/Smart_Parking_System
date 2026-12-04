@@ -9,6 +9,7 @@ abstract final class RouteNames {
   static const otpVerification = '/verify-otp';
   static const resetPassword = '/reset-password';
   static const adminLogin = '/admin/login';
+  static const staffOnWeb = '/staff/use-web';
   static const driverHome = '/driver/home';
   static const parkingDiscovery = '/driver/parking';
   static const parkingFacilityList = '/driver/facilities';

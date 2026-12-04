@@ -5,6 +5,7 @@ import 'package:smartpark/core/enums/occupancy_status.dart';
 import 'package:smartpark/core/enums/slot_type.dart';
 import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/simulation/presentation/painters/twin_painter.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 
 enum VisitMotion { waiting, drivingIn, parked, drivingOut, gone }
 
@@ -15,6 +16,8 @@ class DriverVisitMap extends StatefulWidget {
     required this.motion,
     this.slotId,
     this.reservedSlotIds = const {},
+    this.play = 0,
+    this.fleet = const [],
     this.onFinished,
     super.key,
   });
@@ -23,13 +26,15 @@ class DriverVisitMap extends StatefulWidget {
   final String? slotId;
   final Set<String> reservedSlotIds;
   final VisitMotion motion;
+  final int play;
+  final List<FleetMark> fleet;
   final VoidCallback? onFinished;
 
   @override
   State<DriverVisitMap> createState() => _DriverVisitMapState();
 }
 
-enum _Leg { idle, openEntry, toLane, alignBay, intoBay, openExit, leaveBay, toExit, depart }
+enum _Leg { idle, openEntry, followIn, openExit, followOut }
 
 class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStateMixin {
   late final AnimationController _drive;
@@ -40,7 +45,6 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
   double _entry = 0;
   double _exit = 0;
   VisitMotion _running = VisitMotion.waiting;
-  VisitMotion? _done;
   var _finished = false;
 
   @override
@@ -67,7 +71,12 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
   @override
   void didUpdateWidget(DriverVisitMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.motion != widget.motion || oldWidget.slotId != widget.slotId) {
+    if (oldWidget.play != widget.play) {
+      _leg = _Leg.idle;
+      _running = VisitMotion.waiting;
+      _finished = false;
+    }
+    if (oldWidget.motion != widget.motion || oldWidget.slotId != widget.slotId || oldWidget.play != widget.play) {
       _begin(widget.motion);
     }
   }
@@ -86,18 +95,18 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
       case VisitMotion.drivingOut:
         _at = bay;
       case VisitMotion.gone:
-        _at = const Offset(520, 142);
+        _at = YardDesign.exit;
         _exit = 1;
       case VisitMotion.waiting:
       case VisitMotion.drivingIn:
-        _at = const Offset(52, 142);
+        _at = YardDesign.entry;
         _entry = 0;
         _exit = 0;
     }
   }
 
   void _begin(VisitMotion motion) {
-    if (_done == motion || (motion == _running && _leg != _Leg.idle)) {
+    if (motion == _running && _leg != _Leg.idle) {
       return;
     }
     _running = motion;
@@ -130,10 +139,11 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
         _entry = t;
       } else if (_leg == _Leg.openExit) {
         _exit = t;
-      } else if (_leg != _Leg.idle) {
-        final path = _path(_leg);
-        _at = Offset.lerp(path.$1, path.$2, t)!;
-        _angle = math.atan2(path.$2.dy - path.$1.dy, path.$2.dx - path.$1.dx);
+      } else if (_leg == _Leg.followIn || _leg == _Leg.followOut) {
+        final path = _leg == _Leg.followIn ? _inbound() : _outbound();
+        final next = YardDesign.pointAt(path, (t + 0.001).clamp(0, 1));
+        _at = YardDesign.pointAt(path, t);
+        _angle = math.atan2(next.dy - _at.dy, next.dx - _at.dx);
       }
     });
   }
@@ -144,25 +154,17 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
     }
     switch (_leg) {
       case _Leg.openEntry:
-        _play(_Leg.toLane);
-      case _Leg.toLane:
-        _play(_Leg.alignBay);
-      case _Leg.alignBay:
-        _play(_Leg.intoBay);
-      case _Leg.intoBay:
+        _play(_Leg.followIn);
+      case _Leg.followIn:
         _leg = _Leg.idle;
         _entry = 0;
         _at = _bay();
         _finish();
       case _Leg.openExit:
-        _play(_Leg.leaveBay);
-      case _Leg.leaveBay:
-        _play(_Leg.toExit);
-      case _Leg.toExit:
-        _play(_Leg.depart);
-      case _Leg.depart:
+        _play(_Leg.followOut);
+      case _Leg.followOut:
         _leg = _Leg.idle;
-        _at = const Offset(520, 142);
+        _at = YardDesign.exit;
         _finish();
       case _Leg.idle:
         break;
@@ -171,7 +173,7 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
 
   void _play(_Leg leg) {
     _leg = leg;
-    _drive.duration = Duration(milliseconds: leg == _Leg.intoBay || leg == _Leg.leaveBay ? 1100 : 1400);
+    _drive.duration = const Duration(milliseconds: 4200);
     _drive.forward(from: 0);
   }
 
@@ -180,34 +182,26 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
       return;
     }
     _finished = true;
-    _done = _running;
     widget.onFinished?.call();
   }
 
-  (Offset, Offset) _path(_Leg leg) {
-    final bay = _bay();
-    return switch (leg) {
-      _Leg.toLane => (const Offset(52, 142), const Offset(130, 142)),
-      _Leg.alignBay => (const Offset(130, 142), Offset(bay.dx, 142)),
-      _Leg.intoBay => (Offset(bay.dx, 142), bay),
-      _Leg.leaveBay => (bay, Offset(bay.dx, 142)),
-      _Leg.toExit => (Offset(bay.dx, 142), const Offset(400, 142)),
-      _Leg.depart => (const Offset(400, 142), const Offset(520, 142)),
-      _ => (_at, _at),
-    };
-  }
+  List<Offset> _inbound() => YardDesign.approach(_bayRect());
 
-  Offset _bay() {
+  List<Offset> _outbound() => YardDesign.departure(_bayRect());
+
+  Rect _bayRect() {
     final slot = widget.slots.where((item) => item.id == widget.slotId).firstOrNull;
     if (slot == null) {
-      return const Offset(180, 64);
+      return const Rect.fromLTWH(140, 128, 72, 52);
     }
     final x = slot.x == 0 ? 40.0 : slot.x;
     final y = slot.y == 0 ? 40.0 : slot.y;
     final w = slot.width == 0 ? 80.0 : slot.width;
     final h = slot.height == 0 ? 48.0 : slot.height;
-    return Offset(x + w / 2, y + h / 2);
+    return Rect.fromLTWH(x, y, w, h);
   }
+
+  Offset _bay() => _bayRect().center;
 
   @override
   Widget build(BuildContext context) {
@@ -215,14 +209,13 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
     final creep = widget.motion == VisitMotion.waiting && _leg == _Leg.idle
         ? Offset(8 * math.sin(_roll.value * math.pi * 2), 0)
         : Offset.zero;
-    final bay = _bay();
     final route = widget.slotId == null
         ? const <Offset>[]
         : widget.motion == VisitMotion.drivingOut
-            ? [bay, Offset(bay.dx, 142), const Offset(400, 142), const Offset(500, 142)]
-            : [const Offset(52, 142), const Offset(130, 142), Offset(bay.dx, 142), bay];
+            ? _outbound()
+            : _inbound();
     return AspectRatio(
-      aspectRatio: 520 / 280,
+      aspectRatio: YardDesign.aspect,
       child: CustomPaint(
         painter: TwinPainter(
           bays: [
@@ -242,7 +235,10 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
           ],
           vehicle: _at + creep,
           rotation: _angle,
-          showVehicle: widget.slotId != null && widget.motion != VisitMotion.gone,
+          showVehicle: widget.slotId != null &&
+              (widget.motion == VisitMotion.drivingIn ||
+                  widget.motion == VisitMotion.parked ||
+                  widget.motion == VisitMotion.drivingOut),
           entryOpen: _entry,
           exitOpen: _exit,
           route: _leg == _Leg.idle && widget.motion != VisitMotion.drivingIn && widget.motion != VisitMotion.drivingOut
@@ -251,6 +247,7 @@ class _DriverVisitMapState extends State<DriverVisitMap> with TickerProviderStat
           showSensors: true,
           vehicleIsBike: widget.slots.where((item) => item.id == widget.slotId).firstOrNull?.type == SlotType.motorcycle,
           roll: moving ? _roll.value * 3 : 0,
+          fleet: widget.fleet,
         ),
       ),
     );

@@ -57,6 +57,7 @@ abstract final class SupabaseGateway {
       'PRICING_UNAVAILABLE',
       'INVALID_TICKET',
       'TICKET_EXPIRED',
+      'TICKET_ALREADY_USED',
       'TICKET_NOT_FOUND',
       'TICKET_NOT_REISSUABLE',
       'DUPLICATE_USE',
@@ -85,8 +86,16 @@ abstract final class SupabaseGateway {
       'INVALID_ROLE',
       'SELF_ROLE',
       'AMBIGUOUS_PLATE',
+      'WALK_IN_HOLDER_MISSING',
+      'FIXTURE_CAPACITY',
+      'DRIVER_MUST_PAY',
       'REFUND_NOT_ELIGIBLE',
       'PAYMENT_NOT_FOUND',
+      'NOT_AT_GATE',
+      'TOO_EARLY',
+      'SENSOR_CONFIRMS_PARKING',
+      'REQUEST_NOT_FOUND',
+      'INVALID_STATE',
     ];
     for (final code in codes) {
       if (message.contains(code)) {
@@ -116,6 +125,12 @@ abstract final class SupabaseGateway {
         return 'Confirm the email address before signing in.';
       case 'TICKET_NOT_REISSUABLE':
         return 'This ticket can no longer be shown again.';
+      case 'TICKET_EXPIRED':
+        return 'This reservation can no longer enter. The hold time has passed.';
+      case 'TICKET_ALREADY_USED':
+        return 'This pass was already used for entry.';
+      case 'FIXTURE_CAPACITY':
+        return 'The yard does not have enough free bays for the authorization test.';
       case 'FORBIDDEN':
         return 'You do not have permission for this action.';
       case 'UNAUTHENTICATED':
@@ -152,6 +167,26 @@ abstract final class SupabaseGateway {
         return 'Only a completed paid parking session can be refunded, and only for the full amount.';
       case 'PAYMENT_NOT_FOUND':
         return 'That payment was not found.';
+      case 'VEHICLE_NOT_FOUND':
+        return 'That plate is not registered. Enter it from the operator yard and choose car or bike.';
+      case 'WALK_IN_HOLDER_MISSING':
+        return 'The yard holder account is not ready. Manual entry cannot be saved yet.';
+      case 'DRIVER_MUST_PAY':
+        return 'This driver pays from their own phone. The exit opens after that payment.';
+      case 'WALLET_NOT_FOUND':
+        return 'The demo wallet for this vehicle is missing.';
+      case 'NOT_AT_GATE':
+        return 'This vehicle has not presented its QR pass at the entry gate yet.';
+      case 'TOO_EARLY':
+        return 'Too early. The gate accepts this pass from 15 minutes before the booked arrival.';
+      case 'SENSOR_CONFIRMS_PARKING':
+        return 'The bay sensor confirms parking once the vehicle is in the bay.';
+      case 'REQUEST_NOT_FOUND':
+        return 'That vehicle is no longer waiting at the gate.';
+      case 'INVALID_STATE':
+        return 'That gate request was already decided.';
+      case 'DUPLICATE_USE':
+        return 'This pass was already used for entry.';
       default:
         return code;
     }

@@ -192,6 +192,39 @@ class StaffOperations {
     return Map<String, dynamic>.from(result as Map);
   }
 
+  Future<Map<String, dynamic>> manualEntry({
+    required String slotId,
+    required String plate,
+    required String vehicleType,
+  }) async {
+    final result = await _call('staff_manual_entry', {
+      'p_slot_id': slotId,
+      'p_plate': plate,
+      'p_vehicle_type': vehicleType,
+    });
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<Map<String, dynamic>> prepareGateFixture({int count = 10}) async {
+    final result = await _call('staff_prepare_gate_fixture', {'p_count': count});
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<void> clearGateFixture() {
+    return _call('staff_clear_gate_fixture', {});
+  }
+
+  Future<void> rejectEntry({required String requestId, required String reason}) {
+    return _call('staff_reject_entry', {'p_request_id': requestId, 'p_reason': reason});
+  }
+
+  Future<void> noteEntryDenial({required String bookingId, required String reason}) {
+    return _call('staff_note_entry_denial', {
+      'p_booking_id': bookingId,
+      'p_reason': reason,
+    });
+  }
+
   Future<void> saveSimulatorSettings({
     required String facilityId,
     required int heartbeatSeconds,

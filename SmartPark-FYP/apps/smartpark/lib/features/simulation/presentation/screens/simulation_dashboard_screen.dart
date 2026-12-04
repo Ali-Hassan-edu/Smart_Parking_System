@@ -18,6 +18,7 @@ import 'package:smartpark/features/parking/domain/entities/parking_slot.dart';
 import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/sessions/presentation/providers/parking_lifecycle_provider.dart';
 import 'package:smartpark/features/simulation/presentation/painters/twin_painter.dart';
+import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
 
 enum _Leg { idle, openEntry, toLane, alignBay, intoBay, openExit, leaveBay, toExit, depart }
 
@@ -42,7 +43,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
   String? _slotCode;
   String? _facilityId;
   _Leg _leg = _Leg.idle;
-  Offset _vehicle = const Offset(36, 142);
+  Offset _vehicle = YardDesign.entry;
   double _rotation = 0;
   bool _showVehicle = false;
   double _entryOpen = 0;
@@ -100,19 +101,20 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
   }
 
   (Offset, Offset) _pathFor(_Leg leg) {
-    final bay = _bayCenter(_slotCode);
+    final inbound = YardDesign.approach(_bayRect(_slotCode));
+    final outbound = YardDesign.departure(_bayRect(_slotCode));
     return switch (leg) {
-      _Leg.toLane => (const Offset(36, 142), const Offset(130, 142)),
-      _Leg.alignBay => (const Offset(130, 142), Offset(bay.dx, 142)),
-      _Leg.intoBay => (Offset(bay.dx, 142), bay),
-      _Leg.leaveBay => (bay, Offset(bay.dx, 142)),
-      _Leg.toExit => (Offset(bay.dx, 142), const Offset(400, 142)),
-      _Leg.depart => (const Offset(400, 142), const Offset(510, 142)),
-      _ => ( _vehicle, _vehicle),
+      _Leg.toLane => (YardDesign.pointAt(inbound, 0), YardDesign.pointAt(inbound, 1 / 3)),
+      _Leg.alignBay => (YardDesign.pointAt(inbound, 1 / 3), YardDesign.pointAt(inbound, 2 / 3)),
+      _Leg.intoBay => (YardDesign.pointAt(inbound, 2 / 3), YardDesign.pointAt(inbound, 1)),
+      _Leg.leaveBay => (YardDesign.pointAt(outbound, 0), YardDesign.pointAt(outbound, 1 / 3)),
+      _Leg.toExit => (YardDesign.pointAt(outbound, 1 / 3), YardDesign.pointAt(outbound, 2 / 3)),
+      _Leg.depart => (YardDesign.pointAt(outbound, 2 / 3), YardDesign.pointAt(outbound, 1)),
+      _ => (_vehicle, _vehicle),
     };
   }
 
-  Offset _bayCenter(String? code) {
+  Rect _bayRect(String? code) {
     final slots = _slots();
     for (final slot in slots) {
       if (slot.code == code) {
@@ -120,10 +122,10 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
         final y = slot.y == 0 ? 40.0 : slot.y;
         final w = slot.width == 0 ? 80.0 : slot.width;
         final h = slot.height == 0 ? 48.0 : slot.height;
-        return Offset(x + w / 2, y + h / 2);
+        return Rect.fromLTWH(x, y, w, h);
       }
     }
-    return const Offset(180, 64);
+    return const Rect.fromLTWH(140, 128, 72, 52);
   }
 
   List<ParkingSlot> _slots() {
@@ -414,7 +416,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
         setState(() {
           _showVehicle = true;
           _entryOpen = 0;
-          _vehicle = const Offset(36, 142);
+          _vehicle = YardDesign.entry;
           _rotation = 0;
         });
         _note('Vehicle is waiting at the closed entry gate.');
@@ -474,7 +476,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
     ];
     final available = slotItems.length - occupied - reserved;
     final canvas = AspectRatio(
-      aspectRatio: 520 / 280,
+      aspectRatio: YardDesign.aspect,
       child: CustomPaint(
         painter: TwinPainter(
           bays: bays,
@@ -484,7 +486,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
           entryOpen: _entryOpen,
           exitOpen: _exitOpen,
           route: _showVehicle && _slotCode != null
-              ? [const Offset(36, 142), const Offset(130, 142), Offset(_bayCenter(_slotCode).dx, 142), _bayCenter(_slotCode)]
+              ? YardDesign.approach(_bayRect(_slotCode))
               : const [],
         ),
       ),
@@ -500,7 +502,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
             style: TextStyle(color: AppColors.reserved, fontWeight: FontWeight.w700),
           ),
         Text('Sensor $_confirmed · $_pending of 3 readings · $_queued queued'),
-        if (_latencyMs != null) Text('Last confirmed occupancy reached this screen in ${_latencyMs} ms.'),
+        if (_latencyMs != null) Text('Last confirmed occupancy reached this screen in $_latencyMs ms.'),
       ],
     );
     final kpis = Wrap(
@@ -543,7 +545,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
                     _showVehicle = true;
                     _entryOpen = 0;
                     _exitOpen = 0;
-                    _vehicle = const Offset(36, 142);
+                    _vehicle = YardDesign.entry;
                     _rotation = 0;
                     _slotCode ??= _slots().isEmpty ? null : _slots().first.code;
                   });
@@ -571,7 +573,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
                   _leg = _Leg.idle;
                   _entryOpen = 0;
                   _exitOpen = 0;
-                  _vehicle = const Offset(36, 142);
+                  _vehicle = YardDesign.entry;
                   _log.insert(0, 'Local animation reset. Database records were not changed.');
                 }),
                 child: const Text('Reset local view'),
@@ -601,7 +603,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
                 : () => setState(() {
                     _showVehicle = true;
                     _entryOpen = 0;
-                    _vehicle = const Offset(36, 142);
+                    _vehicle = YardDesign.entry;
                     _rotation = 0;
                     _log.insert(0, 'Vehicle is waiting at the closed entry gate.');
                   }),
@@ -618,7 +620,7 @@ class _SimulationDashboardScreenState extends ConsumerState<SimulationDashboardS
                 _localPreview = false;
                 _showVehicle = true;
                 _entryOpen = 0;
-                _vehicle = const Offset(36, 142);
+                _vehicle = YardDesign.entry;
                 _rotation = 0;
               });
               _note('Vehicle reached the detector. The server will authorize or reject it.');
