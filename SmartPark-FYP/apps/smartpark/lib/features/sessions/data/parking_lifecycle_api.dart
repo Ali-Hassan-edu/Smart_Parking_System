@@ -15,6 +15,21 @@ class ParkingLifecycleApi {
     });
   }
 
+  Future<String?> visitIdForBooking(String bookingId) {
+    return SupabaseGateway.guard(() async {
+      final client = SupabaseGateway.requireClient();
+      final owner = client.auth.currentUser?.id;
+      if (owner == null) return null;
+      final row = await client
+          .from('parking_sessions')
+          .select('id')
+          .eq('booking_id', bookingId)
+          .eq('user_id', owner)
+          .maybeSingle();
+      return row?['id'] as String?;
+    });
+  }
+
   Future<Map<String, dynamic>> quoteCheckout(String sessionId) {
     return _map('quote_checkout', {'p_session_id': sessionId});
   }
@@ -28,6 +43,16 @@ class ParkingLifecycleApi {
 
   Future<Map<String, dynamic>> confirmParked(String sessionId) {
     return _map('confirm_vehicle_parked', {'p_session_id': sessionId});
+  }
+
+  Future<Map<String, dynamic>> commitYardTransition(
+    String sessionId, {
+    required bool exiting,
+  }) {
+    return _map('staff_commit_yard_transition', {
+      'p_session_id': sessionId,
+      'p_transition': exiting ? 'exit' : 'park',
+    });
   }
 
   Future<Map<String, dynamic>> authorizeEntry(String token) {
@@ -50,7 +75,6 @@ class ParkingLifecycleApi {
     return _map('present_own_ticket', {'p_token': token.trim()});
   }
 
-
   Future<Map<String, dynamic>> departAfterPayment(String sessionId) {
     return _map('depart_after_payment', {'p_session_id': sessionId});
   }
@@ -71,9 +95,7 @@ class ParkingLifecycleApi {
       if (result is! List) {
         return [];
       }
-      return [
-        for (final row in result) Map<String, dynamic>.from(row as Map),
-      ];
+      return [for (final row in result) Map<String, dynamic>.from(row as Map)];
     });
   }
 

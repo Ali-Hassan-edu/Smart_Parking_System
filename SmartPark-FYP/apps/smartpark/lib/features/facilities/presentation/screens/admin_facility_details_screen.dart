@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/shared/widgets/forms/staff_editor.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_fields.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_workspace.dart';
 
 class AdminFacilityDetailsScreen extends StatefulWidget {
   const AdminFacilityDetailsScreen({this.facilityId, super.key});
@@ -10,10 +11,12 @@ class AdminFacilityDetailsScreen extends StatefulWidget {
   final String? facilityId;
 
   @override
-  State<AdminFacilityDetailsScreen> createState() => _AdminFacilityDetailsScreenState();
+  State<AdminFacilityDetailsScreen> createState() =>
+      _AdminFacilityDetailsScreenState();
 }
 
-class _AdminFacilityDetailsScreenState extends State<AdminFacilityDetailsScreen> {
+class _AdminFacilityDetailsScreenState
+    extends State<AdminFacilityDetailsScreen> {
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _timezone = TextEditingController();
@@ -22,6 +25,7 @@ class _AdminFacilityDetailsScreenState extends State<AdminFacilityDetailsScreen>
   var _status = 'active';
   var _saving = false;
   var _loaded = false;
+  String? _facilityName;
   String? _message;
 
   @override
@@ -38,19 +42,23 @@ class _AdminFacilityDetailsScreenState extends State<AdminFacilityDetailsScreen>
     }
     try {
       final row = await staffOne('facilities', id);
-      if (!mounted || row == null) {
+      if (!mounted) return;
+      if (row == null) {
         setState(() => _message = 'Facility not found.');
         return;
       }
-      _name.text = '${row['name']}';
+      _name.text = facilityText(row['name'], '');
       _address.text = '${row['address'] ?? ''}';
-      _timezone.text = '${row['timezone']}';
-      _opens.text = '${row['opens_at']}'.substring(0, 5);
-      _closes.text = '${row['closes_at']}'.substring(0, 5);
+      _timezone.text = facilityText(row['timezone'], '');
+      _opens.text = facilityTimeInput(row['opens_at']);
+      _closes.text = facilityTimeInput(row['closes_at']);
       _status = '${row['status'] ?? 'active'}';
-      setState(() => _loaded = true);
+      setState(() {
+        _facilityName = facilityText(row['name'], 'Facility details');
+        _loaded = true;
+      });
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     }
   }
 
@@ -60,20 +68,29 @@ class _AdminFacilityDetailsScreenState extends State<AdminFacilityDetailsScreen>
       setState(() => _message = 'Enter a facility name.');
       return;
     }
-    setState(() => _saving = true);
+    final name = _name.text.trim();
+    setState(() {
+      _saving = true;
+      _message = null;
+    });
     try {
       await const StaffOperations().saveFacility(
         id: id,
-        name: _name.text.trim(),
+        name: name,
         address: _address.text.trim(),
         timezone: _timezone.text.trim(),
         opensAt: _opens.text.trim(),
         closesAt: _closes.text.trim(),
         status: _status,
       );
-      setState(() => _message = 'Facility saved.');
+      if (mounted) {
+        setState(() {
+          _facilityName = name;
+          _message = 'Facility saved.';
+        });
+      }
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -93,30 +110,44 @@ class _AdminFacilityDetailsScreenState extends State<AdminFacilityDetailsScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (!_loaded && _message == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    return StaffEditor(
-      title: 'Facility details',
-      saving: _saving,
+    final feedback = AdminFacilityNotice(
       message: _message,
-      onSave: _loaded ? _save : null,
-      children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-        TextField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
-        TextField(controller: _timezone, decoration: const InputDecoration(labelText: 'Timezone')),
-        TextField(controller: _opens, decoration: const InputDecoration(labelText: 'Opens (HH:MM)')),
-        TextField(controller: _closes, decoration: const InputDecoration(labelText: 'Closes (HH:MM)')),
-        DropdownButtonFormField<String>(
-          initialValue: _status,
-          decoration: const InputDecoration(labelText: 'Status'),
-          items: const [
-            DropdownMenuItem(value: 'active', child: Text('Active')),
-            DropdownMenuItem(value: 'disabled', child: Text('Disabled')),
-          ],
-          onChanged: (value) => setState(() => _status = value ?? 'active'),
-        ),
-      ],
+      tone: _message == 'Facility saved.'
+          ? FacilityTone.positive
+          : FacilityTone.error,
+    );
+    return AdminFacilityWorkspace(
+      title: _facilityName ?? 'Facility details',
+      eyebrow: 'Facilities / Facility details',
+      description:
+          'Update the facility profile, operating hours, or reservation availability.',
+      icon: Icons.apartment_rounded,
+      body: !_loaded
+          ? (_message == null
+                ? const AdminFacilityLoading('Loading facility…')
+                : feedback)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AdminFacilityFields(
+                  name: _name,
+                  address: _address,
+                  timezone: _timezone,
+                  opens: _opens,
+                  closes: _closes,
+                  status: _status,
+                  onStatusChanged: (value) =>
+                      setState(() => _status = value ?? 'active'),
+                ),
+                const SizedBox(height: 16),
+                feedback,
+                AdminFacilitySubmit(
+                  label: 'Save facility',
+                  onPressed: _save,
+                  saving: _saving,
+                ),
+              ],
+            ),
     );
   }
 }

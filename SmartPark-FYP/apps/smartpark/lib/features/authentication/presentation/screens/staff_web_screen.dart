@@ -20,7 +20,12 @@ class StaffWebScreen extends ConsumerWidget {
         children: const [
           Text(
             'Open the yard in the browser',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary, height: 1.2),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+              height: 1.2,
+            ),
           ),
           SizedBox(height: 12),
           Text(

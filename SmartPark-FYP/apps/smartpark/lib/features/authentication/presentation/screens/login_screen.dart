@@ -4,9 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/auth_guard.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/features/authentication/presentation/widgets/auth_header.dart';
+import 'package:smartpark/features/authentication/presentation/widgets/auth_workspace.dart';
 import 'package:smartpark/features/authentication/domain/entities/login_credentials.dart';
 import 'package:smartpark/features/authentication/presentation/providers/auth_session_provider.dart';
 import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
@@ -34,7 +33,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_formKey.currentState?.validate() == false) {
+    if (ref.read(authSessionControllerProvider).isLoading ||
+        _formKey.currentState?.validate() != true) {
       return;
     }
     final signedIn = await ref
@@ -52,81 +52,61 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authSessionControllerProvider);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Form(
-        key: _formKey,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.zero,
-          children: [
-            const AuthHeader(
-              title: 'Welcome back',
-              subtitle: 'Sign in to manage parking, tickets, and the demo wallet.',
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppTextField(
-                    label: 'Email',
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: Validators.email,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  PasswordField(controller: _password),
-                  if (auth.errorMessage != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    _AuthMessage(message: auth.errorMessage!),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  PrimaryButton(
-                    label: auth.isLoading ? 'Signing in' : 'Sign in',
-                    onPressed: auth.isLoading ? null : _submit,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(
-                    onPressed: () => context.go(RoutePaths.register),
-                    child: const Text('Create account'),
-                  ),
-                  TextButton(
-                    onPressed: () => context.go(RoutePaths.forgotPassword),
-                    child: const Text('Forgot password'),
-                  ),
-                  if (kIsWeb)
-                    TextButton(
-                      onPressed: () => context.go(RoutePaths.adminLogin),
-                      child: const Text('Staff sign in'),
-                    ),
-                ],
-              ),
-            ),
-          ],
+    return AuthWorkspace(
+      title: 'Welcome back',
+      description:
+          'Sign in to manage your parking, gate passes, and demo wallet.',
+      eyebrow: 'DRIVER ACCESS',
+      icon: Icons.local_parking_outlined,
+      formKey: _formKey,
+      fields: [
+        AppTextField(
+          label: 'Email',
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          icon: Icons.mail_outline,
+          autofillHints: const [AutofillHints.username],
+          validator: Validators.email,
         ),
-      ),
-      ),
-    );
-  }
-}
-
-class _AuthMessage extends StatelessWidget {
-  const _AuthMessage({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(message, style: const TextStyle(color: AppColors.occupied)),
+        const SizedBox(height: AppSpacing.md),
+        PasswordField(
+          controller: _password,
+          validator: (value) =>
+              value == null || value.isEmpty ? 'Enter your password.' : null,
+          autofillHints: const [AutofillHints.password],
+          onSubmitted: (_) => _submit(),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton(
+            onPressed: auth.isLoading
+                ? null
+                : () => context.go(RoutePaths.forgotPassword),
+            child: const Text('Forgot password?'),
+          ),
+        ),
+        AuthFeedback(message: auth.errorMessage),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(
+          label: auth.isLoading ? 'Signing in…' : 'Sign in',
+          isLoading: auth.isLoading,
+          onPressed: _submit,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        OutlinedButton(
+          onPressed: auth.isLoading
+              ? null
+              : () => context.go(RoutePaths.register),
+          child: const Text('Create account'),
+        ),
+        if (kIsWeb)
+          TextButton(
+            onPressed: auth.isLoading
+                ? null
+                : () => context.go(RoutePaths.adminLogin),
+            child: const Text('Staff sign in'),
+          ),
+      ],
     );
   }
 }

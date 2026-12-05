@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
-import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_workspace.dart';
+import 'package:smartpark/features/parking/presentation/widgets/admin_bay_fields.dart';
 
 class AdminAddSlotScreen extends StatefulWidget {
   const AdminAddSlotScreen({super.key});
@@ -33,19 +31,38 @@ class _AdminAddSlotScreenState extends State<AdminAddSlotScreen> {
     super.initState();
     _future = Future.wait([
       staffRows('facilities', columns: 'id, name', orderBy: 'name'),
-      staffRows('parking_floors', columns: 'id, facility_id, name', orderBy: 'name'),
-      staffRows('parking_zones', columns: 'id, facility_id, floor_id, code', orderBy: 'code'),
+      staffRows(
+        'parking_floors',
+        columns: 'id, facility_id, name',
+        orderBy: 'name',
+      ),
+      staffRows(
+        'parking_zones',
+        columns: 'id, facility_id, floor_id, code',
+        orderBy: 'code',
+      ),
     ]);
   }
 
   Future<void> _save() async {
     final width = int.tryParse(_width.text.trim());
     final length = int.tryParse(_length.text.trim());
-    if (_facilityId == null || _floorId == null || _zoneId == null || _code.text.trim().isEmpty || width == null || length == null) {
-      setState(() => _message = 'Choose facility, floor, and zone, then enter a code and dimensions.');
+    if (_facilityId == null ||
+        _floorId == null ||
+        _zoneId == null ||
+        _code.text.trim().isEmpty ||
+        width == null ||
+        length == null) {
+      setState(
+        () => _message =
+            'Choose facility, floor, and zone, then enter a code and dimensions.',
+      );
       return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _message = null;
+    });
     try {
       final slotId = await const StaffOperations().saveSlot(
         facilityId: _facilityId!,
@@ -59,11 +76,14 @@ class _AdminAddSlotScreenState extends State<AdminAddSlotScreen> {
         geometry: const {'x': 40, 'y': 40, 'width': 80, 'height': 48},
       );
       if (_device.text.trim().isNotEmpty) {
-        await const StaffOperations().assignSensor(slotId: slotId, deviceId: _device.text.trim());
+        await const StaffOperations().assignSensor(
+          slotId: slotId,
+          deviceId: _device.text.trim(),
+        );
       }
-      setState(() => _message = 'Bay saved.');
+      if (mounted) setState(() => _message = 'Bay saved.');
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -82,82 +102,115 @@ class _AdminAddSlotScreenState extends State<AdminAddSlotScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Add parking bay')),
+    return AdminFacilityWorkspace(
+      title: 'Add parking bay',
+      eyebrow: 'Parking bays / New bay',
+      description:
+          'Place a bay in the facility hierarchy and set its dimensions, availability, and optional sensor.',
+      icon: Icons.add_box_outlined,
       body: FutureBuilder<List<List<Map<String, dynamic>>>>(
         future: _future,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return snapshot.hasError
-                ? Center(child: Text('${snapshot.error}'))
-                : const Center(child: CircularProgressIndicator());
+                ? AdminFacilityNotice(
+                    message: '${snapshot.error}',
+                    tone: FacilityTone.error,
+                    icon: Icons.error_outline,
+                  )
+                : const AdminFacilityLoading(
+                    'Loading facilities, floors, and zones…',
+                  );
           }
           final facilities = snapshot.data![0];
-          final floors = snapshot.data![1].where((row) => row['facility_id'] == _facilityId).toList();
-          final zones = snapshot.data![2].where((row) => row['floor_id'] == _floorId).toList();
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          final floors = snapshot.data![1]
+              .where((row) => row['facility_id'] == _facilityId)
+              .toList();
+          final zones = snapshot.data![2]
+              .where((row) => row['floor_id'] == _floorId)
+              .toList();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
-                initialValue: facilities.any((item) => item['id'] == _facilityId) ? _facilityId : null,
-                decoration: const InputDecoration(labelText: 'Facility'),
-                items: [for (final item in facilities) DropdownMenuItem(value: '${item['id']}', child: Text('${item['name']}'))],
-                onChanged: (value) => setState(() {
-                  _facilityId = value;
-                  _floorId = null;
-                  _zoneId = null;
-                }),
+              AdminFacilityPanel(
+                title: 'Bay location',
+                icon: Icons.pin_drop_outlined,
+                child: AdminFacilityGrid(
+                  minWidth: 225,
+                  maxColumns: 3,
+                  children: [
+                    AdminFacilityChoice(
+                      label: 'Facility',
+                      value: _facilityId,
+                      options: {
+                        for (final item in facilities)
+                          '${item['id']}': facilityText(item['name']),
+                      },
+                      onChanged: (value) => setState(() {
+                        _facilityId = value;
+                        _floorId = null;
+                        _zoneId = null;
+                      }),
+                    ),
+                    AdminFacilityChoice(
+                      label: 'Floor',
+                      value: _floorId,
+                      options: {
+                        for (final item in floors)
+                          '${item['id']}': facilityText(item['name']),
+                      },
+                      hint: _facilityId == null
+                          ? 'Choose a facility first.'
+                          : floors.isEmpty
+                          ? 'No floors at this facility.'
+                          : null,
+                      onChanged: (value) => setState(() {
+                        _floorId = value;
+                        _zoneId = null;
+                      }),
+                    ),
+                    AdminFacilityChoice(
+                      label: 'Zone',
+                      value: _zoneId,
+                      options: {
+                        for (final item in zones)
+                          '${item['id']}': facilityText(item['code']),
+                      },
+                      hint: _floorId == null
+                          ? 'Choose a floor first.'
+                          : zones.isEmpty
+                          ? 'No zones on this floor.'
+                          : null,
+                      onChanged: (value) => setState(() => _zoneId = value),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<String>(
-                initialValue: floors.any((item) => item['id'] == _floorId) ? _floorId : null,
-                decoration: const InputDecoration(labelText: 'Floor'),
-                items: [for (final item in floors) DropdownMenuItem(value: '${item['id']}', child: Text('${item['name']}'))],
-                onChanged: (value) => setState(() {
-                  _floorId = value;
-                  _zoneId = null;
-                }),
+              const SizedBox(height: 14),
+              AdminBayFields(
+                code: _code,
+                width: _width,
+                length: _length,
+                device: _device,
+                type: _type,
+                availability: _availability,
+                onTypeChanged: (value) =>
+                    setState(() => _type = value ?? 'car'),
+                onAvailabilityChanged: (value) =>
+                    setState(() => _availability = value ?? 'available'),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<String>(
-                initialValue: zones.any((item) => item['id'] == _zoneId) ? _zoneId : null,
-                decoration: const InputDecoration(labelText: 'Zone'),
-                items: [for (final item in zones) DropdownMenuItem(value: '${item['id']}', child: Text('${item['code']}'))],
-                onChanged: (value) => setState(() => _zoneId = value),
+              const SizedBox(height: 16),
+              AdminFacilityNotice(
+                message: _message,
+                tone: _message == 'Bay saved.'
+                    ? FacilityTone.positive
+                    : FacilityTone.error,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(controller: _code, decoration: const InputDecoration(labelText: 'Bay code')),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<String>(
-                initialValue: _type,
-                decoration: const InputDecoration(labelText: 'Bay type'),
-                items: const [
-                  DropdownMenuItem(value: 'car', child: Text('Car')),
-                  DropdownMenuItem(value: 'motorcycle', child: Text('Motorcycle')),
-                  DropdownMenuItem(value: 'ev', child: Text('EV')),
-                ],
-                onChanged: (value) => setState(() => _type = value ?? 'car'),
+              AdminFacilitySubmit(
+                label: 'Save bay',
+                onPressed: _save,
+                saving: _saving,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              DropdownButtonFormField<String>(
-                initialValue: _availability,
-                decoration: const InputDecoration(labelText: 'Operational availability'),
-                items: const [
-                  DropdownMenuItem(value: 'available', child: Text('Available')),
-                  DropdownMenuItem(value: 'out_of_service', child: Text('Out of service')),
-                ],
-                onChanged: (value) => setState(() => _availability = value ?? 'available'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(controller: _width, decoration: const InputDecoration(labelText: 'Width cm'), keyboardType: TextInputType.number),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(controller: _length, decoration: const InputDecoration(labelText: 'Length cm'), keyboardType: TextInputType.number),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(controller: _device, decoration: const InputDecoration(labelText: 'Virtual sensor device id')),
-              if (_message != null) Text(_message!),
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(label: _saving ? 'Saving' : 'Save bay', onPressed: _saving ? null : _save),
             ],
           );
         },

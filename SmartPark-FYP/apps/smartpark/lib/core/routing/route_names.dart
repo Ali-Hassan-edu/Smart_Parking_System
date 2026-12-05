@@ -72,6 +72,8 @@ abstract final class RouteNames {
   static const adminRoles = '/admin/roles';
   static const adminAnalytics = '/admin/analytics';
   static const adminReports = '/admin/reports';
+  static const adminBayUsage = '/admin/bay-usage';
+  static const adminProfile = '/admin/profile';
   static const adminSensorHealth = '/admin/sensors';
   static const adminSensorDetails = '/admin/sensors/:sensorId';
   static const operatorSensorAlerts = '/operator/alerts';

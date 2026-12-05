@@ -48,6 +48,11 @@ abstract final class SupabaseGateway {
       'BOOKING_NOT_FOUND',
       'BOOKING_NOT_CANCELLABLE',
       'INVALID_WINDOW',
+      'RESERVATION_VEHICLE_NOT_FOUND',
+      'SELECT_DISTINCT_VEHICLES',
+      'VEHICLE_RESERVATION_CONFLICT',
+      'INSUFFICIENT_AVAILABLE_BAYS',
+      'PREFERRED_BAY_UNAVAILABLE',
       'VEHICLE_NOT_FOUND',
       'VEHICLE_IN_USE',
       'SLOT_NOT_FOUND',
@@ -94,6 +99,8 @@ abstract final class SupabaseGateway {
       'NOT_AT_GATE',
       'TOO_EARLY',
       'SENSOR_CONFIRMS_PARKING',
+      'BOOKED_BAY_PROTECTED',
+      'YARD_SENSOR_UNAVAILABLE',
       'REQUEST_NOT_FOUND',
       'INVALID_STATE',
     ];
@@ -109,6 +116,16 @@ abstract final class SupabaseGateway {
     switch (code) {
       case 'BOOKING_CONFLICT':
         return 'That bay is already reserved for the selected time.';
+      case 'RESERVATION_VEHICLE_NOT_FOUND':
+        return 'A selected vehicle is no longer registered to your account.';
+      case 'SELECT_DISTINCT_VEHICLES':
+        return 'Select a different registered vehicle for every bay.';
+      case 'VEHICLE_RESERVATION_CONFLICT':
+        return 'A selected vehicle already has a visit that overlaps this time.';
+      case 'INSUFFICIENT_AVAILABLE_BAYS':
+        return 'There are not enough compatible bays for this time. Try fewer bays or another time.';
+      case 'PREFERRED_BAY_UNAVAILABLE':
+        return 'The selected bay is unavailable for this vehicle or time. Choose another bay or let SmartPark assign one.';
       case 'SLOT_OCCUPIED':
         return 'That bay is occupied for the selected arrival.';
       case 'SLOT_UNAVAILABLE':
@@ -181,6 +198,12 @@ abstract final class SupabaseGateway {
         return 'Too early. The gate accepts this pass from 15 minutes before the booked arrival.';
       case 'SENSOR_CONFIRMS_PARKING':
         return 'The bay sensor confirms parking once the vehicle is in the bay.';
+      case 'BOOKED_BAY_PROTECTED':
+        return 'This bay has an active reservation. Use an unreserved bay for standalone sensor scenarios.';
+      case 'YARD_SENSOR_UNAVAILABLE':
+        return 'The bay sensor cannot confirm this movement. Restore the sensor and retry.';
+      case 'UNKNOWN_SENSOR':
+        return 'No sensor is assigned to this bay.';
       case 'REQUEST_NOT_FOUND':
         return 'That vehicle is no longer waiting at the gate.';
       case 'INVALID_STATE':

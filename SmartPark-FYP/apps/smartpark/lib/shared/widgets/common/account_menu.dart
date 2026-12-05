@@ -31,7 +31,11 @@ class AccountHeader extends StatelessWidget {
             backgroundColor: AppColors.secondaryContainer,
             child: Text(
               initial,
-              style: const TextStyle(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -43,25 +47,39 @@ class AccountHeader extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.onPrimary, fontSize: 18, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    color: AppColors.onPrimary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFFD0E5F9), fontSize: 13),
+                  style: const TextStyle(
+                    color: Color(0xFFD0E5F9),
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.onPrimary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
                     DateTimeUtils.words(role),
-                    style: const TextStyle(color: AppColors.secondaryContainer, fontSize: 12, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: AppColors.secondaryContainer,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -128,19 +146,27 @@ class MenuPanel extends StatelessWidget {
                 ListTile(
                   leading: Icon(
                     actions[index].icon,
-                    color: actions[index].destructive ? AppColors.occupied : AppColors.primary,
+                    color: actions[index].destructive
+                        ? AppColors.occupied
+                        : AppColors.primary,
                   ),
                   title: Text(
                     actions[index].label,
                     style: TextStyle(
-                      color: actions[index].destructive ? AppColors.occupied : AppColors.onSurface,
+                      color: actions[index].destructive
+                          ? AppColors.occupied
+                          : AppColors.onSurface,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  subtitle: actions[index].subtitle == null ? null : Text(actions[index].subtitle!),
+                  subtitle: actions[index].subtitle == null
+                      ? null
+                      : Text(actions[index].subtitle!),
                   trailing: Icon(
                     Icons.chevron_right,
-                    color: actions[index].destructive ? AppColors.occupied : AppColors.outline,
+                    color: actions[index].destructive
+                        ? AppColors.occupied
+                        : AppColors.outline,
                   ),
                   onTap: actions[index].onTap,
                 ),

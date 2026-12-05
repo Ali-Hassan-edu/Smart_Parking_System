@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
-import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_workspace.dart';
+import 'package:smartpark/features/parking/presentation/widgets/admin_bay_fields.dart';
 
 class AdminSlotDetailsScreen extends StatefulWidget {
   const AdminSlotDetailsScreen({this.slotId, super.key});
@@ -25,6 +23,7 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
   var _type = 'car';
   var _availability = 'available';
   var _saving = false;
+  String? _bayName;
   String? _message;
 
   @override
@@ -41,7 +40,11 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
     }
     try {
       final slot = await staffOne('parking_slots', id);
-      final sensors = await staffRows('virtual_sensors', equals: {'slot_id': id}, limit: 1);
+      final sensors = await staffRows(
+        'virtual_sensors',
+        equals: {'slot_id': id},
+        limit: 1,
+      );
       if (!mounted) {
         return;
       }
@@ -57,9 +60,12 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
       if (sensors.isNotEmpty) {
         _device.text = '${sensors.first['device_id']}';
       }
-      setState(() => _slot = slot);
+      setState(() {
+        _slot = slot;
+        _bayName = 'Bay ${facilityText(slot['code'])}';
+      });
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     }
   }
 
@@ -67,18 +73,25 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
     final slot = _slot;
     final width = int.tryParse(_width.text.trim());
     final length = int.tryParse(_length.text.trim());
-    if (slot == null || width == null || length == null || _code.text.trim().isEmpty) {
+    if (slot == null ||
+        width == null ||
+        length == null ||
+        _code.text.trim().isEmpty) {
       setState(() => _message = 'Enter a code and positive dimensions.');
       return;
     }
-    setState(() => _saving = true);
+    final code = _code.text.trim();
+    setState(() {
+      _saving = true;
+      _message = null;
+    });
     try {
       await const StaffOperations().saveSlot(
         id: '${slot['id']}',
         facilityId: '${slot['facility_id']}',
         floorId: '${slot['floor_id']}',
         zoneId: '${slot['zone_id']}',
-        code: _code.text.trim(),
+        code: code,
         slotType: _type,
         availability: _availability,
         widthCm: width,
@@ -88,11 +101,19 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
             : const {'x': 40, 'y': 40, 'width': 80, 'height': 48},
       );
       if (_device.text.trim().isNotEmpty) {
-        await const StaffOperations().assignSensor(slotId: '${slot['id']}', deviceId: _device.text.trim());
+        await const StaffOperations().assignSensor(
+          slotId: '${slot['id']}',
+          deviceId: _device.text.trim(),
+        );
       }
-      setState(() => _message = 'Bay saved.');
+      if (mounted) {
+        setState(() {
+          _bayName = 'Bay $code';
+          _message = 'Bay saved.';
+        });
+      }
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -111,50 +132,52 @@ class _AdminSlotDetailsScreenState extends State<AdminSlotDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_slot == null && _message == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Bay details')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          const Text('An active reservation or session blocks changes to the code, type, zone, and availability. Dimensions and the sensor can still be reviewed.'),
-          const SizedBox(height: AppSpacing.md),
-          TextField(controller: _code, decoration: const InputDecoration(labelText: 'Bay code')),
-          const SizedBox(height: AppSpacing.sm),
-          DropdownButtonFormField<String>(
-            initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Bay type'),
-            items: const [
-              DropdownMenuItem(value: 'car', child: Text('Car')),
-              DropdownMenuItem(value: 'motorcycle', child: Text('Motorcycle')),
-              DropdownMenuItem(value: 'ev', child: Text('EV')),
-            ],
-            onChanged: (value) => setState(() => _type = value ?? 'car'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          DropdownButtonFormField<String>(
-            initialValue: _availability,
-            decoration: const InputDecoration(labelText: 'Operational availability'),
-            items: const [
-              DropdownMenuItem(value: 'available', child: Text('Available')),
-              DropdownMenuItem(value: 'out_of_service', child: Text('Out of service')),
-            ],
-            onChanged: (value) => setState(() => _availability = value ?? 'available'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(controller: _width, decoration: const InputDecoration(labelText: 'Width cm'), keyboardType: TextInputType.number),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(controller: _length, decoration: const InputDecoration(labelText: 'Length cm'), keyboardType: TextInputType.number),
-          const SizedBox(height: AppSpacing.sm),
-          TextField(controller: _device, decoration: const InputDecoration(labelText: 'Virtual sensor device id')),
-          if (_message != null) Text(_message!),
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(label: _saving ? 'Saving' : 'Save bay', onPressed: _saving ? null : _save),
-        ],
-      ),
+    final feedback = AdminFacilityNotice(
+      message: _message,
+      tone: _message == 'Bay saved.'
+          ? FacilityTone.positive
+          : FacilityTone.error,
+    );
+    return AdminFacilityWorkspace(
+      title: _bayName ?? 'Bay details',
+      eyebrow: 'Parking bays / Bay details',
+      description:
+          'Review the bay’s dimensions, operational availability, and virtual sensor.',
+      icon: Icons.local_parking_outlined,
+      body: _slot == null
+          ? (_message == null
+                ? const AdminFacilityLoading('Loading bay details…')
+                : feedback)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AdminFacilityNotice(
+                  message:
+                      'An active reservation or session blocks changes to the code, type, zone, and availability. Dimensions and the sensor can still be reviewed.',
+                  tone: FacilityTone.attention,
+                  icon: Icons.lock_outline,
+                ),
+                AdminBayFields(
+                  code: _code,
+                  width: _width,
+                  length: _length,
+                  device: _device,
+                  type: _type,
+                  availability: _availability,
+                  onTypeChanged: (value) =>
+                      setState(() => _type = value ?? 'car'),
+                  onAvailabilityChanged: (value) =>
+                      setState(() => _availability = value ?? 'available'),
+                ),
+                const SizedBox(height: 16),
+                feedback,
+                AdminFacilitySubmit(
+                  label: 'Save bay',
+                  onPressed: _save,
+                  saving: _saving,
+                ),
+              ],
+            ),
     );
   }
 }

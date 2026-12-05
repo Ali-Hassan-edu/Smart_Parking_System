@@ -1,36 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/shared/widgets/data/admin_records_workspace.dart';
 
 class SimulationSettingsScreen extends StatelessWidget {
   const SimulationSettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Yard controls')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+    return AdminRecordsWorkspace(
+      section: 'Digital twin',
+      title: 'Yard controls',
+      icon: Icons.tune_outlined,
+      description:
+          'Simulation controls apply to the open yard. They are not saved as facility settings.',
+      actions: [
+        FilledButton.icon(
+          icon: const Icon(Icons.map_outlined),
+          label: const Text('Open digital twin'),
+          onPressed: () => context.go(RoutePaths.simulationDashboard),
+        ),
+      ],
+      child: const AdminRecordSections(
         children: [
-          const Text(
-            'Pause, resume, speed, Generate 5, Generate 10, Authorization test, and Exit selected are on the live yard. They are not saved as facility settings.',
-            style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.onSurface),
+          AdminRecordPanel(
+            title: 'Playback and gate controls',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.sm,
+              children: [
+                Text(
+                  'Pause or resume the yard and change vehicle speed on the digital twin.',
+                ),
+                Text(
+                  'Auto-approval applies only to valid passes. Entries and exits are confirmed by the server.',
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          const Text(
-            'Generate and Reset demo only change bookings whose reference starts with FIX-. Customer bookings stay.',
-            style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.onSurface),
+          AdminRecordPanel(
+            title: 'Test vehicles',
+            child: Text(
+              'Use Gate tests to run five or ten vehicles or clear the test queue. Test actions only affect fixture bookings whose references start with FIX-.',
+            ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            label: 'Open the yard',
-            icon: Icons.map_outlined,
-            onPressed: () => context.go(RoutePaths.adminLiveParking),
+          AdminRecordPanel(
+            title: 'Facility timing',
+            child: Text(
+              'Use Console settings to change stored heartbeat or stuck occupancy thresholds for a facility.',
+            ),
           ),
         ],
       ),

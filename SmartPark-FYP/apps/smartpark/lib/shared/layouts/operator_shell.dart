@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_dimensions.dart';
 import 'package:smartpark/shared/navigation/shell_menu.dart';
 import 'package:smartpark/shared/navigation/staff_shell_keys.dart';
-import 'package:smartpark/shared/widgets/navigation/mobile_drawer.dart';
 import 'package:smartpark/shared/widgets/navigation/operator_sidebar.dart';
 
 class OperatorShell extends StatefulWidget {
@@ -25,7 +24,16 @@ class _OperatorShellState extends State<OperatorShell> {
       open: openOperatorMenu,
       child: Scaffold(
         key: operatorShellKey,
-        drawer: wide ? null : const MobileDrawer(items: destinations),
+        drawer: wide
+            ? null
+            : Drawer(
+                width: 240,
+                shape: const RoundedRectangleBorder(),
+                child: OperatorSidebar(
+                  onNavigate: () =>
+                      operatorShellKey.currentState?.closeDrawer(),
+                ),
+              ),
         drawerEnableOpenDragGesture: !wide,
         body: Row(
           children: [
@@ -35,11 +43,7 @@ class _OperatorShellState extends State<OperatorShell> {
                 onToggle: () => setState(() => _collapsed = !_collapsed),
               ),
             Expanded(
-              child: SafeArea(
-                top: false,
-                bottom: false,
-                child: widget.child,
-              ),
+              child: SafeArea(top: false, bottom: false, child: widget.child),
             ),
           ],
         ),

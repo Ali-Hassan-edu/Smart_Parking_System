@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/vehicles/domain/entities/vehicle.dart';
 import 'package:smartpark/features/vehicles/presentation/providers/vehicle_provider.dart';
 import 'package:smartpark/features/vehicles/presentation/widgets/vehicle_form.dart';
@@ -17,7 +18,11 @@ class EditVehicleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(myVehiclesProvider);
     return Scaffold(
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Edit vehicle')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Edit vehicle'),
+      ),
       body: vehicles.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text(error.toString())),
@@ -37,6 +42,7 @@ class EditVehicleScreen extends ConsumerWidget {
             nickname: vehicle.nickname ?? '',
             isDefault: vehicle.isDefault,
             type: vehicle.type,
+            submitLabel: 'Save changes',
             onSubmit:
                 ({
                   required plateNumber,
@@ -67,7 +73,7 @@ class EditVehicleScreen extends ConsumerWidget {
                         );
                     ref.invalidate(myVehiclesProvider);
                     if (context.mounted) {
-                      context.go(RoutePaths.myVehicles);
+                      _leave(context);
                     }
                   } on ApiException catch (error) {
                     if (context.mounted) {
@@ -75,11 +81,32 @@ class EditVehicleScreen extends ConsumerWidget {
                         context,
                       ).showSnackBar(SnackBar(content: Text(error.message)));
                     }
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Could not save the vehicle. Try again.',
+                          ),
+                        ),
+                      );
+                    }
                   }
                 },
           );
         },
       ),
     );
+  }
+}
+
+void _leave(BuildContext context) {
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(const SnackBar(content: Text('Vehicle saved.')));
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(RoutePaths.myVehicles);
   }
 }

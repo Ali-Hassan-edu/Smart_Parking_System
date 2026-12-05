@@ -1,5 +1,23 @@
 # Implementation status
 
+## Admin web console
+
+The staff sign-in and protected admin workspace have distinct layouts. `admin_routes.dart` and `simulation_routes.dart` retain the existing GoRouter paths, names, and role guard. The admin theme and navigation provide responsive desktop and drawer layouts, light and dark colors, and reduced-motion-aware transitions. The dashboard reads existing facilities and bays and refreshes the latest bookings, gate events, and parking sessions using the existing Supabase live revision. Occupied bays are excluded from the reserved count. Admin yard maps respect reduced motion without changing the engine clock or confirmation rules.
+
+To check the console, open `/admin/login` on the web build and sign in with an existing administrator account. Check the dashboard and live yard, then navigate to a reservation detail, gate log, facility editor, and the simulator. Resize to a phone-width viewport to test the drawer and check that tables and forms remain usable. Enable the operating system's reduced-motion preference and navigate again; panels and status changes should still be readable without entrance motion. Admin registration is not public; staff access continues to require a provisioned account.
+
+Verification: Flutter analysis completed without issues. 61 tests passed and 7 existing tests were skipped. Widget tests rendered all 38 protected admin and simulator routes at 360 px in light mode and 1440 px in dark mode without a hosted session. Separate tests check route motion, sidebar selection, bay counts, records refresh, and form validation. The optimized local web preview rendered staff sign-in and the password toggle was exercised in Chrome. This does not replace a signed-in walkthrough against live staff data.
+
+## Driver-to-operator sync and yard update
+
+The shared Flutter app now distinguishes reservations from physical gate arrivals. The operator console and activity feed refresh bookings from Supabase, including on reconnect. Driver confirmation links to the ID returned by the reservation write. The redesigned auth, driver parking, notification, and operator surfaces use responsive layouts and reduced-motion-aware transitions.
+
+The yard RPC confirms authorized parking and departures transactionally with the existing three-reading debounce, and the simulator exposes retryable server failures. `live_booking_and_yard_transitions` and `reserve_multiple_bays` are applied to the hosted SmartPark-FYP demo database. The rollback-only lifecycle and multi-bay SQL checks passed against that database. See [the audit and verification guide](SMARTPARK_SYNC_AUDIT.md).
+
+Drivers can reserve multiple bays from Parking or My bookings, with one distinct registered vehicle and gate pass per bay. The first bay can be chosen from the map; the rest are assigned by the database. All reservations commit together, or none do. Existing overlapping reservations are retained; new overlapping reservations for the same vehicle on different bays are rejected. Each reservation opens its own visit for wallet payment, exit, and receipt.
+
+## Earlier implementation notes
+
 Supabase is connected for project `SmartPark-FYP` (`azuztpwamqcefczggxpf`). The schema, RLS, booking and sensor functions, and the SmartPark Central yard are applied. The yard is 30 car bays and 10 motorcycle bays, 40 sensors, on a 960 by 420 layout. The operator Live map adds a 240-pixel waiting apron in the demonstration and does not move those stored coordinates. The working list is `IMPLEMENTATION_CHECKLIST.md`. Flutter authentication, facilities, slots, vehicles, bookings, and tickets now call Supabase instead of the Node API. No-show expiry is scheduled every minute.
 
 Driver home, parking discovery, facility details, the six-bay live map, my vehicles, booking estimate, wallet top-up, and profile now read the signed-in Supabase data. The administrator and operator dashboards show live slot counts. The simulator sends readings through `process_sensor_event` and no longer posts to `/api/gateway/events`.

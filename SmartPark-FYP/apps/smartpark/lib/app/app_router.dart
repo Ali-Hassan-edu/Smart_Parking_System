@@ -55,7 +55,8 @@ GoRouter createAppRouter(Ref ref) {
             restoring: auth.isLoading && auth.session == null,
           );
         },
-        builder: (context, state, child) => AdminShell(child: child),
+        builder: (context, state, child) =>
+            AdminShell(location: state.uri.path, child: child),
         routes: [...adminRoutes, ...simulationRoutes],
       ),
       ShellRoute(

@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
-import 'package:smartpark/core/supabase/supabase_gateway.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/core/utils/uuid_utils.dart';
-import 'package:smartpark/features/bookings/presentation/providers/booking_provider.dart';
-import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
 import 'package:smartpark/features/sessions/data/parking_lifecycle_api.dart';
+import 'package:smartpark/features/sessions/presentation/providers/driver_visit_provider.dart';
 import 'package:smartpark/features/sessions/presentation/providers/parking_lifecycle_provider.dart';
+import 'package:smartpark/features/sessions/presentation/widgets/driver_visit_progress.dart';
 import 'package:smartpark/features/wallet/presentation/providers/demo_wallet_provider.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+
+final _checkoutQuoteProvider = FutureProvider.autoDispose
+    .family<Map<String, dynamic>, String>((ref, id) {
+      return ref.watch(parkingLifecycleApiProvider).quoteCheckout(id);
+    });
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({this.sessionId, super.key});
@@ -25,198 +30,238 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
-  Map<String, dynamic>? _quote;
-  String? _error;
+  ApiException? _error;
   bool _busy = false;
-  String? _paidMessage;
+  String _paymentKey = UuidUtils.eventId();
+  Map<String, dynamic>? _payment;
 
   @override
-  void initState() {
-    super.initState();
-    Future<void>.microtask(_load);
+  void didUpdateWidget(covariant CheckoutScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.sessionId == oldWidget.sessionId) return;
+    _paymentKey = UuidUtils.eventId();
+    _payment = null;
+    _error = null;
+    _busy = false;
   }
 
-  Future<void> _load() async {
-    final id = widget.sessionId;
-    if (id == null) {
-      return;
-    }
+  Future<void> _pay(String id) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final quote = await ref.read(parkingLifecycleApiProvider).quoteCheckout(id);
-      setState(() => _quote = quote);
-    } on ApiException catch (error) {
-      if (error.code == 'ALREADY_PAID') {
-        setState(() => _paidMessage = 'The fee is already paid. You can leave now.');
-      } else {
-        setState(() => _error = error.message);
+      final result = await ref.read(parkingLifecycleApiProvider).pay(id, _paymentKey);
+      if (!mounted || widget.sessionId != id) return;
+      if (result['status'] != 'paid') {
+        throw ApiException(message: 'The demo wallet payment was not confirmed.');
       }
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  Future<void> _pay() async {
-    final id = widget.sessionId;
-    if (id == null) {
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final result = await ref.read(parkingLifecycleApiProvider).pay(
-        id,
-        UuidUtils.eventId(),
-      );
+      setState(() => _payment = result);
       ref.invalidate(demoWalletProvider);
       ref.invalidate(activeParkingSessionProvider);
-      final balance = await _walletBalance();
-      setState(() {
-        _paidMessage = 'Paid ${minorLabel(result['amountMinor'])} from the demo wallet.';
-        final quote = _quote;
-        if (quote != null && balance != null) {
-          _quote = {...quote, 'walletBalanceMinor': balance};
-        }
-      });
-    } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      ref.invalidate(driverVisitProvider(id));
+    } catch (error) {
+      if (!mounted || widget.sessionId != id) return;
+      setState(() => _error = error is ApiException
+          ? error
+          : ApiException(message: 'Could not verify the payment. Check the visit or retry.'));
+      ref.invalidate(driverVisitProvider(id));
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
+      if (mounted && widget.sessionId == id) setState(() => _busy = false);
     }
   }
 
-  /// The balance after payment, read from the wallet itself rather than the quote taken before paying.
-  Future<int?> _walletBalance() async {
-    try {
-      final client = SupabaseGateway.requireClient();
-      final userId = client.auth.currentUser?.id;
-      if (userId == null) {
-        return null;
-      }
-      final row = await client.from('wallets').select('balance_minor').eq('user_id', userId).maybeSingle();
-      final value = row?['balance_minor'];
-      return value is num ? value.toInt() : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> _leave() async {
-    final id = widget.sessionId;
-    if (id == null) {
-      return;
-    }
+  Future<void> _leave(String id) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await ref.read(parkingLifecycleApiProvider).departAfterPayment(id);
-      ref.invalidate(activeParkingSessionProvider);
-      ref.invalidate(myBookingsProvider);
-      ref.invalidate(facilitySlotsProvider);
-      ref.invalidate(demoWalletProvider);
-      final receiptId = result['receiptId'];
-      if (!mounted) {
-        return;
-      }
-      if (receiptId == null || '$receiptId'.isEmpty) {
-        context.go(RoutePaths.driverHome);
-        return;
-      }
-      context.go(RoutePaths.parkingReceipt.replaceFirst(':receiptId', '$receiptId'));
-    } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      await ref.read(requestDriverExitProvider)(id);
+      if (mounted && widget.sessionId == id) _openVisit(id);
+    } catch (error) {
+      if (!mounted || widget.sessionId != id) return;
+      setState(() => _error = error is ApiException
+          ? error
+          : ApiException(message: 'Could not verify the exit request.'));
+      ref.invalidate(driverVisitProvider(id));
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
+      if (mounted && widget.sessionId == id) setState(() => _busy = false);
     }
+  }
+
+  void _openVisit(String id) =>
+      context.go(RoutePaths.activeSession.replaceFirst(':sessionId', id));
+
+  void _refreshQuote(String id) {
+    setState(() => _error = null);
+    ref.invalidate(_checkoutQuoteProvider(id));
+  }
+
+  Future<void> _topUp(String id) async {
+    await context.push(RoutePaths.addDemoFunds);
+    if (mounted && widget.sessionId == id) _refreshQuote(id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final quote = _quote;
-    final total = quote == null ? 0 : _int(quote['totalMinor']);
-    final balance = quote == null ? 0 : _int(quote['walletBalanceMinor']);
-    final short = quote != null && balance < total;
+    final id = widget.sessionId;
+    final visit = id == null ? null : ref.watch(driverVisitProvider(id));
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(leading: const AppBackButton(), title: const Text('Checkout')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          if (_busy) const LinearProgressIndicator(),
-          if (_error != null) _Notice(text: _error!, color: AppColors.occupied),
-          if (_paidMessage != null)
-            _Notice(text: _paidMessage!, color: AppColors.available),
-          if (quote != null) ...[
-            _FeeCard(
-              title: 'Parking fee',
-              amount: minorLabel(quote['totalMinor']),
-              lines: [
-                '${quote['facilityName']} · Bay ${quote['slotCode']}',
-                '${quote['plate']} · ${quote['referenceCode']}',
-                'Base ${minorLabel(quote['baseMinor'])}',
-                'Peak ${minorLabel(quote['surchargeMinor'])}',
-                'Demo wallet ${minorLabel(quote['walletBalanceMinor'])}',
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'This amount is frozen for 10 minutes. Leaving does not add a second charge.',
-              style: TextStyle(color: AppColors.secondaryText, height: 1.35, fontSize: 15),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          if (_paidMessage != null)
-            PrimaryButton(
-              label: _busy ? 'Leaving' : 'Leave parking',
-              icon: Icons.logout,
-              onPressed: _busy ? null : _leave,
-            )
-          else if (short)
-            PrimaryButton(
-              label: 'Add demo funds',
-              icon: Icons.account_balance_wallet_outlined,
-              onPressed: () => context.go(RoutePaths.wallet),
-            )
-          else
-            PrimaryButton(
-              label: quote == null ? 'Waiting for the fee' : 'Pay ${minorLabel(quote['totalMinor'])}',
-              icon: Icons.payments_outlined,
-              onPressed: quote == null || _busy ? null : _pay,
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _busy ? null : _load,
-              child: const Text('Refresh fee'),
-            ),
-          ),
-        ],
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: id == null || visit == null
+              ? const Center(child: Text('Open checkout from your parking visit.'))
+              : visit.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => _list([
+                    _Notice(text: error is ApiException ? error.message : 'Could not load this visit.', color: AppColors.occupied),
+                    OutlinedButton(
+                      onPressed: () => ref.invalidate(driverVisitProvider(id)),
+                      child: const Text('Retry'),
+                    ),
+                  ]),
+                  data: (item) => item == null
+                      ? _list([
+                          const Text('This parking visit was not found.'),
+                          TextButton(
+                            onPressed: () => context.go(RoutePaths.parkingHistory),
+                            child: const Text('Parking history'),
+                          ),
+                        ])
+                      : _checkout(id, item, visit.isLoading),
+                ),
+        ),
       ),
     );
   }
 
-  int _int(Object? value) {
-    if (value is int) {
-      return value;
+  Widget _checkout(String id, DriverVisit visit, bool refreshing) {
+    final stage = visit.stage;
+    if (stage == DriverVisitStage.paid ||
+        (stage == DriverVisitStage.parked && _payment != null)) {
+      return _paid(id, visit, refreshing);
     }
-    if (value is num) {
-      return value.toInt();
+    if (stage != DriverVisitStage.parked) {
+      return _list([
+        DriverVisitProgress(stage: stage),
+        const SizedBox(height: AppSpacing.md),
+        PrimaryButton(
+          label: stage == DriverVisitStage.completed ? 'Open completed visit' : 'View visit status',
+          onPressed: () => _openVisit(id),
+        ),
+      ]);
     }
-    return int.tryParse('$value') ?? 0;
+    return ref.watch(_checkoutQuoteProvider(id)).when(
+      skipLoadingOnRefresh: false,
+      loading: () => _list([
+        const LinearProgressIndicator(),
+        const SizedBox(height: AppSpacing.md),
+        const Text('Getting your parking fee…'),
+      ]),
+      error: (error, _) => error is ApiException && error.code == 'ALREADY_PAID'
+          ? _paid(id, visit, refreshing)
+          : _list([
+              _Notice(text: error is ApiException ? error.message : 'Could not load the parking fee.', color: AppColors.occupied),
+              OutlinedButton(
+                onPressed: () => _refreshQuote(id),
+                child: const Text('Refresh fee'),
+              ),
+              TextButton(onPressed: () => _openVisit(id), child: const Text('View visit status')),
+            ]),
+      data: (quote) => _offer(id, quote, refreshing),
+    );
+  }
+
+  Widget _offer(String id, Map<String, dynamic> quote, bool refreshing) {
+    final currency = '${quote['currency'] ?? 'PKR'}';
+    String money(Object? value) => minorLabel(value, currency: currency);
+    final total = quote['totalMinor'];
+    final balance = quote['walletBalanceMinor'];
+    final expires = DateTime.tryParse('${quote['expiresAt']}')?.toLocal();
+    final insufficient = _error?.code == 'INSUFFICIENT_FUNDS' ||
+        (total is num && balance is num && balance < total);
+    final expired = _error?.code == 'CHECKOUT_EXPIRED' ||
+        (expires != null && !DateTime.now().isBefore(expires));
+    final disabled = _busy || refreshing;
+    return _list([
+      if (_error case final error?) _Notice(text: error.message, color: AppColors.occupied),
+      _FeeCard(
+        title: 'Parking fee',
+        amount: money(total),
+        lines: [
+          '${quote['facilityName']} · Bay ${quote['slotCode']}',
+          '${quote['plate']} · ${quote['referenceCode']}',
+          'Base fee ${money(quote['baseMinor'])}',
+          'Surcharge ${money(quote['surchargeMinor'])}',
+          'Demo wallet balance ${money(balance)}',
+        ],
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      if (expired)
+        const Text('This quote has expired. Refresh the fee before paying.')
+      else if (expires != null)
+        Text('Fee held until ${DateTimeUtils.formatTime(expires)}.'),
+      const Text('This payment uses simulated funds. No bank or card is charged.'),
+      const SizedBox(height: AppSpacing.lg),
+      if (expired)
+        PrimaryButton(
+          label: 'Refresh fee',
+          icon: Icons.refresh,
+          onPressed: disabled ? null : () => _refreshQuote(id),
+        )
+      else if (insufficient)
+        PrimaryButton(
+          label: 'Add demo funds',
+          icon: Icons.account_balance_wallet_outlined,
+          onPressed: disabled ? null : () => _topUp(id),
+        )
+      else
+        PrimaryButton(
+          label: _busy ? 'Paying from demo wallet…' : 'Pay ${money(total)} from demo wallet',
+          icon: Icons.payments_outlined,
+          isLoading: _busy,
+          onPressed: disabled || total is! num ? null : () => _pay(id),
+        ),
+      if (!expired)
+        TextButton(
+          onPressed: disabled ? null : () => _refreshQuote(id),
+          child: const Text('Refresh fee'),
+        ),
+    ]);
+  }
+
+  Widget _paid(String id, DriverVisit visit, bool refreshing) {
+    final amount = _payment?['amountMinor'] ?? visit.feeMinor;
+    final balance = _payment?['balanceMinor'];
+    return _list([
+      if (_error case final error?) _Notice(text: error.message, color: AppColors.occupied),
+      DriverVisitProgress(stage: DriverVisitStage.paid),
+      const SizedBox(height: AppSpacing.md),
+      if (amount != null) Text('Paid ${minorLabel(amount)} from the demo wallet.'),
+      if (balance != null) Text('Remaining demo wallet balance ${minorLabel(balance)}.'),
+      const SizedBox(height: AppSpacing.md),
+      PrimaryButton(
+        label: _busy ? 'Requesting exit…' : 'Leave parking',
+        icon: Icons.logout,
+        isLoading: _busy,
+        onPressed: _busy || refreshing ? null : () => _leave(id),
+      ),
+      TextButton(
+        onPressed: _busy ? null : () => _openVisit(id),
+        child: const Text('View visit status'),
+      ),
+    ]);
+  }
+
+  Widget _list(List<Widget> children) {
+    return ListView(padding: const EdgeInsets.all(AppSpacing.md), children: children);
   }
 }
 

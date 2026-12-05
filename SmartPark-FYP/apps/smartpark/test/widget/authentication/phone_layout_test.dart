@@ -36,7 +36,7 @@ void main() {
 
   testWidgets('registration fits a phone', (tester) async {
     await pumpPhone(tester, const RegisterScreen());
-    expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Create an account'), findsOneWidget);
     expect(find.text('Confirm password'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -46,19 +46,20 @@ void main() {
       tester,
       Scaffold(
         body: VehicleForm(
-          onSubmit: ({
-            required String plateNumber,
-            required String make,
-            required String modelName,
-            required String color,
-            required String nickname,
-            required bool isDefault,
-            required VehicleType type,
-          }) async {},
+          onSubmit:
+              ({
+                required String plateNumber,
+                required String make,
+                required String modelName,
+                required String color,
+                required String nickname,
+                required bool isDefault,
+                required VehicleType type,
+              }) async {},
         ),
       ),
     );
-    expect(find.text('motorcycle'), findsOneWidget);
+    expect(find.text('Motorcycle'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

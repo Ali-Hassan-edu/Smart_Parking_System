@@ -11,8 +11,17 @@ class AdminPricingRulesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StaffRecordsPage(
       title: 'Pricing rules',
-      subtitle: 'A new rule takes a later effective time. Active checkout quotes stay frozen, and a rule used by an open reservation cannot have its rates rewritten.',
-      columns: const ['vehicle_class', 'first_hour_minor', 'next_hour_minor', 'peak_multiplier_bps', 'enabled'],
+      adminSection: 'Billing',
+      adminIcon: Icons.price_change_outlined,
+      subtitle:
+          'Rates apply from their effective time. Existing checkout quotes stay unchanged.',
+      columns: const [
+        'vehicle_class',
+        'first_hour_minor',
+        'next_hour_minor',
+        'peak_multiplier_bps',
+        'enabled',
+      ],
       createLabel: 'Add pricing rule',
       onCreate: () => context.go(RoutePaths.adminCreatePricingRule),
       load: () => staffRows('pricing_rules', orderBy: 'effective_from'),

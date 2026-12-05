@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/enums/occupancy_status.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
@@ -16,8 +18,29 @@ class ParkingBayBoard extends StatelessWidget {
   final String? selectedId;
   final ValueChanged<ParkingSlot> onSelected;
 
+  static bool canPlot(ParkingSlot slot) =>
+      [
+        slot.x,
+        slot.y,
+        slot.width,
+        slot.height,
+      ].every((value) => value.isFinite) &&
+      slot.width > 0 &&
+      slot.height > 0;
+
   @override
   Widget build(BuildContext context) {
+    final plotted = slots.where(canPlot).toList();
+    var left = 0.0;
+    var top = 0.0;
+    var right = YardDesign.width;
+    var bottom = YardDesign.height;
+    for (final slot in plotted) {
+      left = math.min(left, slot.x);
+      top = math.min(top, slot.y);
+      right = math.max(right, slot.x + slot.width);
+      bottom = math.max(bottom, slot.y + slot.height);
+    }
     return AspectRatio(
       aspectRatio: YardDesign.aspect,
       child: DecoratedBox(
@@ -25,61 +48,69 @@ class ParkingBayBoard extends StatelessWidget {
           color: AppColors.primary,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return Stack(
-              children: [
-                Positioned(
-                  left: constraints.maxWidth * 0.08,
-                  right: constraints.maxWidth * 0.08,
-                  top: constraints.maxHeight * 0.42,
-                  height: constraints.maxHeight * 0.16,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'ENTRY                         EXIT',
-                        style: TextStyle(
-                          color: AppColors.onPrimary,
-                          letterSpacing: 1.2,
-                          fontSize: 11,
+        child: plotted.isEmpty
+            ? const Center(
+                child: Text(
+                  'No bay positions published',
+                  style: TextStyle(color: AppColors.onPrimary),
+                ),
+              )
+            : FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: right - left + 24,
+                  height: bottom - top + 24,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 28 - left,
+                        top: 204 - top,
+                        width: YardDesign.width - 32,
+                        height: 36,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 20),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('ENTRY', style: _laneText),
+                                Text('EXIT', style: _laneText),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      for (final slot in plotted)
+                        Positioned(
+                          left: slot.x - left + 12,
+                          top: slot.y - top + 12,
+                          width: slot.width,
+                          height: slot.height,
+                          child: _Bay(
+                            key: ValueKey('map-bay-${slot.id}'),
+                            slot: slot,
+                            selected: slot.id == selectedId,
+                            onTap: () => onSelected(slot),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                for (final slot in slots)
-                  Positioned(
-                    left: _x(slot, constraints.maxWidth),
-                    top: _y(slot, constraints.maxHeight),
-                    width: 72,
-                    height: 52,
-                    child: _Bay(
-                      slot: slot,
-                      selected: slot.id == selectedId,
-                      onTap: () => onSelected(slot),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+              ),
       ),
     );
   }
 
-  double _x(ParkingSlot slot, double width) {
-    final raw = slot.x == 0 ? 40.0 : slot.x;
-    return (raw / YardDesign.width) * width;
-  }
-
-  double _y(ParkingSlot slot, double height) {
-    final raw = slot.y == 0 ? 40.0 : slot.y;
-    return (raw / YardDesign.height) * height;
-  }
+  static const _laneText = TextStyle(
+    color: AppColors.onPrimary,
+    letterSpacing: 1.2,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+  );
 }
 
 class _Bay extends StatelessWidget {
@@ -87,6 +118,7 @@ class _Bay extends StatelessWidget {
     required this.slot,
     required this.selected,
     required this.onTap,
+    super.key,
   });
 
   final ParkingSlot slot;
@@ -111,11 +143,16 @@ class _Bay extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
           ),
-          child: Text(
-            slot.code,
-            style: const TextStyle(
-              color: AppColors.onPrimary,
-              fontWeight: FontWeight.w700,
+          padding: const EdgeInsets.all(4),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              slot.code,
+              style: const TextStyle(
+                fontSize: 22,
+                color: AppColors.onPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

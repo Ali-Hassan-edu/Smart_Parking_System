@@ -27,9 +27,33 @@ abstract final class YardDesign {
     ];
   }
 
+  /// Just past the exit barrier, where a leaving vehicle drives out of view.
+  static const outside = Offset(width + 40, laneY);
+
+  /// From the bay out through the EXIT gate on the east side. Vehicles never turn back
+  /// toward the entry: an aisle bay leaves through the gap east of the bay, joins the main
+  /// lane and drives east.
   static List<Offset> departure(Rect bay) {
-    final inbound = approach(bay);
-    return [for (final point in inbound.reversed) point];
+    final center = bay.center;
+    final besideLane = (center.dy - laneY).abs() < 80;
+    if (besideLane) {
+      return [
+        center,
+        Offset(center.dx, laneY),
+        if (center.dx < exit.dx) exit,
+        outside,
+      ];
+    }
+    final gutterX = bay.right + 9;
+    final aisleY = center.dy < laneY ? laneY - 110 : laneY + 110;
+    return [
+      center,
+      Offset(center.dx, aisleY),
+      Offset(gutterX, aisleY),
+      Offset(gutterX, laneY),
+      if (gutterX < exit.dx) exit,
+      outside,
+    ];
   }
 
   static Offset pointAt(List<Offset> points, double t) {

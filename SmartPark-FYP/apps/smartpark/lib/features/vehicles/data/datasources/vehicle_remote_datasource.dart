@@ -89,7 +89,7 @@ class VehicleRemoteDataSource {
   Future<void> delete(String vehicleId) {
     return SupabaseGateway.guard(() async {
       final client = SupabaseGateway.requireClient();
-      await client.from('vehicles').delete().eq('id', vehicleId);
+      await client.rpc('archive_vehicle', params: {'p_vehicle': vehicleId});
     });
   }
 
@@ -105,6 +105,7 @@ class VehicleRemoteDataSource {
       'model': row['model'],
       'color': row['color'],
       'isDefault': row['is_default'],
+      'nickname': row['nickname'],
     });
   }
 }

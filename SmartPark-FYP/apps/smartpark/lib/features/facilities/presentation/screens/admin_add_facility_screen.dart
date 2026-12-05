@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
-import 'package:smartpark/shared/widgets/forms/staff_editor.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_fields.dart';
+import 'package:smartpark/features/facilities/presentation/widgets/admin_facility_workspace.dart';
 
 class AdminAddFacilityScreen extends StatefulWidget {
   const AdminAddFacilityScreen({super.key});
@@ -48,9 +49,9 @@ class _AdminAddFacilityScreenState extends State<AdminAddFacilityScreen> {
         closesAt: _closes.text.trim(),
         status: _status,
       );
-      setState(() => _message = 'Facility saved.');
+      if (mounted) setState(() => _message = 'Facility saved.');
     } on ApiException catch (error) {
-      setState(() => _message = error.message);
+      if (mounted) setState(() => _message = error.message);
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -60,27 +61,39 @@ class _AdminAddFacilityScreenState extends State<AdminAddFacilityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return StaffEditor(
+    return AdminFacilityWorkspace(
       title: 'Add facility',
-      saving: _saving,
-      message: _message,
-      onSave: _save,
-      children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
-        TextField(controller: _address, decoration: const InputDecoration(labelText: 'Address')),
-        TextField(controller: _timezone, decoration: const InputDecoration(labelText: 'Timezone')),
-        TextField(controller: _opens, decoration: const InputDecoration(labelText: 'Opens (HH:MM)')),
-        TextField(controller: _closes, decoration: const InputDecoration(labelText: 'Closes (HH:MM)')),
-        DropdownButtonFormField<String>(
-          initialValue: _status,
-          decoration: const InputDecoration(labelText: 'Status'),
-          items: const [
-            DropdownMenuItem(value: 'active', child: Text('Active')),
-            DropdownMenuItem(value: 'disabled', child: Text('Disabled')),
-          ],
-          onChanged: (value) => setState(() => _status = value ?? 'active'),
-        ),
-      ],
+      eyebrow: 'Facilities / New facility',
+      description:
+          'Set the facility’s address, local hours, and whether it can accept reservations.',
+      icon: Icons.add_business_outlined,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AdminFacilityFields(
+            name: _name,
+            address: _address,
+            timezone: _timezone,
+            opens: _opens,
+            closes: _closes,
+            status: _status,
+            onStatusChanged: (value) =>
+                setState(() => _status = value ?? 'active'),
+          ),
+          const SizedBox(height: 16),
+          AdminFacilityNotice(
+            message: _message,
+            tone: _message == 'Facility saved.'
+                ? FacilityTone.positive
+                : FacilityTone.error,
+          ),
+          AdminFacilitySubmit(
+            label: 'Save facility',
+            onPressed: _save,
+            saving: _saving,
+          ),
+        ],
+      ),
     );
   }
 }

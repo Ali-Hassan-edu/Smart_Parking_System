@@ -4,10 +4,8 @@ import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/shared/widgets/data/admin_records_workspace.dart';
 
 class AdminAlertDetailsScreen extends StatefulWidget {
   const AdminAlertDetailsScreen({this.alertId, super.key});
@@ -15,7 +13,8 @@ class AdminAlertDetailsScreen extends StatefulWidget {
   final String? alertId;
 
   @override
-  State<AdminAlertDetailsScreen> createState() => _AdminAlertDetailsScreenState();
+  State<AdminAlertDetailsScreen> createState() =>
+      _AdminAlertDetailsScreenState();
 }
 
 class _AdminAlertDetailsScreenState extends State<AdminAlertDetailsScreen> {
@@ -25,7 +24,9 @@ class _AdminAlertDetailsScreenState extends State<AdminAlertDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    _future = widget.alertId == null ? Future.value(null) : staffOne('alerts', widget.alertId!);
+    _future = widget.alertId == null
+        ? Future.value(null)
+        : staffOne('alerts', widget.alertId!);
   }
 
   Future<void> _set(String status) async {
@@ -36,7 +37,9 @@ class _AdminAlertDetailsScreenState extends State<AdminAlertDetailsScreen> {
     try {
       await const StaffOperations().updateAlert(alertId: id, status: status);
       setState(() {
-        _message = status == 'resolved' ? 'Alert resolved.' : 'Alert acknowledged.';
+        _message = status == 'resolved'
+            ? 'Alert resolved.'
+            : 'Alert acknowledged.';
         _future = staffOne('alerts', id);
       });
     } on ApiException catch (error) {
@@ -46,39 +49,79 @@ class _AdminAlertDetailsScreenState extends State<AdminAlertDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Alert details')),
-      body: FutureBuilder<Map<String, dynamic>?>(
+    return AdminRecordsWorkspace(
+      section: 'Monitoring',
+      title: 'Alert details',
+      icon: Icons.notifications_active_outlined,
+      description: 'Review the alert and record how it was handled.',
+      child: FutureBuilder<Map<String, dynamic>?>(
         future: _future,
         builder: (context, snapshot) {
           final row = snapshot.data;
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AdminRecordState.loading(title: 'Loading alert…');
           }
           if (row == null) {
-            return const Center(child: Text('Alert not found.'));
+            return snapshot.hasError
+                ? AdminRecordState.error(message: '${snapshot.error}')
+                : const AdminRecordState.empty(title: 'Alert not found');
           }
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          return AdminRecordSections(
             children: [
-              Text('${row['severity']} · ${row['kind']}', style: Theme.of(context).textTheme.titleLarge),
-              Text('${row['message']}'),
-              Text('Status ${row['status']}'),
-              Text('Opened ${row['created_at']}'),
-              Text('Resolved ${row['resolved_at'] ?? 'not resolved'}'),
-              if (_message != null) Text(_message!),
-              const SizedBox(height: AppSpacing.md),
-              if (row['status'] == 'open')
-                PrimaryButton(label: 'Acknowledge', onPressed: () => _set('acknowledged')),
-              if (row['status'] != 'resolved') ...[
-                const SizedBox(height: AppSpacing.sm),
-                PrimaryButton(label: 'Resolve', onPressed: () => _set('resolved')),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                onPressed: () => context.go(RoutePaths.adminSensorHealth),
-                child: const Text('Open sensors'),
+              AdminRecordEntry(
+                title: adminRecordLabel(row['kind']),
+                icon: Icons.notification_important_outlined,
+                description: '${row['message'] ?? ''}',
+                details: [
+                  AdminRecordStatus(row['severity']),
+                  AdminRecordStatus(row['status']),
+                ],
+              ),
+              AdminRecordPanel(
+                title: 'Alert timeline',
+                child: AdminRecordFacts([
+                  ('Opened', adminRecordDate(row['created_at'])),
+                  (
+                    'Resolved',
+                    adminRecordDate(
+                      row['resolved_at'],
+                      missing: 'Not resolved',
+                    ),
+                  ),
+                ]),
+              ),
+              AdminRecordPanel(
+                title: 'Alert actions',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    if (_message != null)
+                      Semantics(liveRegion: true, child: Text(_message!)),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        if (row['status'] == 'open')
+                          FilledButton.tonal(
+                            onPressed: () => _set('acknowledged'),
+                            child: const Text('Acknowledge'),
+                          ),
+                        if (row['status'] != 'resolved')
+                          FilledButton(
+                            onPressed: () => _set('resolved'),
+                            child: const Text('Resolve'),
+                          ),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              context.go(RoutePaths.adminSensorHealth),
+                          icon: const Icon(Icons.sensors_outlined),
+                          label: const Text('Open sensors'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           );

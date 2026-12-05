@@ -36,14 +36,18 @@ class MobileDrawer extends StatelessWidget {
               ListTile(
                 leading: Icon(
                   item.icon,
-                  color: location.startsWith(item.path) ? AppColors.secondary : AppColors.primary,
+                  color: location.startsWith(item.path)
+                      ? AppColors.secondary
+                      : AppColors.primary,
                 ),
                 title: Text(
                   item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: location.startsWith(item.path) ? FontWeight.w800 : FontWeight.w600,
+                    fontWeight: location.startsWith(item.path)
+                        ? FontWeight.w800
+                        : FontWeight.w600,
                   ),
                 ),
                 selected: location.startsWith(item.path),

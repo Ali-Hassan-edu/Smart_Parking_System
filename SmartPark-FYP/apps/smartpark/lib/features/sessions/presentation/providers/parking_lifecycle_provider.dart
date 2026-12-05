@@ -8,16 +8,27 @@ final parkingLifecycleApiProvider = Provider<ParkingLifecycleApi>((ref) {
   return const ParkingLifecycleApi();
 });
 
-final activeParkingSessionProvider =
-    FutureProvider<Map<String, dynamic>?>((ref) async {
+final activeParkingSessionProvider = FutureProvider<Map<String, dynamic>?>((
+  ref,
+) async {
+  ref.watch(authSessionControllerProvider);
+  ref.watch(liveRevisionProvider);
+  return ref.watch(parkingLifecycleApiProvider).activeSession();
+});
+
+final visitIdForBookingProvider = FutureProvider.autoDispose
+    .family<String?, String>((ref, id) {
       ref.watch(authSessionControllerProvider);
       ref.watch(liveRevisionProvider);
-      return ref.watch(parkingLifecycleApiProvider).activeSession();
+      return ref.watch(parkingLifecycleApiProvider).visitIdForBooking(id);
     });
 
 /// The latest entry-gate request for a booking: waiting, approved, rejected or withdrawn.
 final latestEntryRequestProvider =
-    FutureProvider.family<Map<String, dynamic>?, String>((ref, bookingId) async {
+    FutureProvider.family<Map<String, dynamic>?, String>((
+      ref,
+      bookingId,
+    ) async {
       ref.watch(authSessionControllerProvider);
       ref.watch(liveRevisionProvider);
       final client = SupabaseGateway.requireClientOrNull();
@@ -36,9 +47,10 @@ final latestEntryRequestProvider =
       return list.isEmpty ? null : Map<String, dynamic>.from(list.first as Map);
     });
 
-final parkingHistoryItemsProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-      ref.watch(authSessionControllerProvider);
-      ref.watch(liveRevisionProvider);
-      return ref.watch(parkingLifecycleApiProvider).history();
-    });
+final parkingHistoryItemsProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
+  ref.watch(authSessionControllerProvider);
+  ref.watch(liveRevisionProvider);
+  return ref.watch(parkingLifecycleApiProvider).history();
+});

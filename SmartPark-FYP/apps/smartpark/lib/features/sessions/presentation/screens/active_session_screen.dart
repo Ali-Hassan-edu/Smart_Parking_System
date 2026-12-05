@@ -1,22 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
-import 'package:smartpark/core/storage/secure_storage_service.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/features/bookings/data/datasources/booking_remote_datasource.dart';
-import 'package:smartpark/features/bookings/presentation/providers/booking_provider.dart';
-import 'package:smartpark/features/parking/presentation/providers/parking_slot_provider.dart';
+import 'package:smartpark/core/utils/date_time_utils.dart';
 import 'package:smartpark/features/sessions/data/parking_lifecycle_api.dart';
-import 'package:smartpark/features/wallet/presentation/providers/demo_wallet_provider.dart';
-import 'package:smartpark/features/sessions/presentation/providers/parking_lifecycle_provider.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/features/sessions/presentation/providers/driver_visit_provider.dart';
+import 'package:smartpark/features/sessions/presentation/widgets/driver_visit_progress.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   const ActiveSessionScreen({this.sessionId, super.key});
@@ -24,270 +18,154 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
   final String? sessionId;
 
   @override
-  ConsumerState<ActiveSessionScreen> createState() =>
-      _ActiveSessionScreenState();
+  ConsumerState<ActiveSessionScreen> createState() => _ActiveSessionScreenState();
 }
 
 class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen> {
-  Timer? _clock;
-  String? _token;
   bool _busy = false;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {});
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _clock?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final session = ref.watch(activeParkingSessionProvider);
+    final id = widget.sessionId;
+    final session = id == null ? null : ref.watch(driverVisitProvider(id));
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Active parking')),
-      body: session.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text(error.toString())),
-        data: (item) {
-          if (item == null) {
-            return const Center(
-              child: Text('No active parking session. A reservation is not a session until entry is authorized.'),
-            );
-          }
-          final bookingId = '${item['bookingId']}';
-          final phase = '${item['phase']}';
-          final paid = '${item['paymentStatus']}' == 'paid';
-          final sessionId = '${item['sessionId']}';
-          _loadToken(bookingId);
-          final started = DateTime.tryParse('${item['parkedAt'] ?? item['startedAt']}')?.toLocal();
-          final elapsed = started == null
-              ? Duration.zero
-              : DateTime.now().difference(started);
-          final hours = elapsed.inHours.toString().padLeft(2, '0');
-          final minutes = (elapsed.inMinutes % 60).toString().padLeft(2, '0');
-          final seconds = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'DIGITAL GATE PASS',
-                      style: TextStyle(letterSpacing: 1.1, fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Text('${item['facilityName']} · Bay ${item['slotCode']}'),
-                    const SizedBox(height: AppSpacing.md),
-                    if (_token == null)
-                      const Text('The gate token is stored on this device after booking.')
-                    else
-                      QrImageView(data: _token!, size: 180, backgroundColor: Colors.white),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Reference ${item['referenceCode']}'),
-                    Text(
-                      paid ? 'Fee paid' : 'Fee not paid yet',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                        color: paid ? AppColors.available : AppColors.reserved,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'SESSION ELAPSED',
-                      style: TextStyle(color: AppColors.secondaryContainer, letterSpacing: 1.1, fontSize: 12),
-                    ),
-                    Text(
-                      '$hours:$minutes:$seconds',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: AppColors.onPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Slot', style: TextStyle(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text('Bay ${item['slotCode']}'),
-                    const SizedBox(height: AppSpacing.sm),
-                    _Plate(plate: '${item['plate']}'),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Wallet ${minorLabel(item['walletBalanceMinor'])}',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                    ),
-                    if (item['quotedAmountMinor'] != null)
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Parking visit'),
+      ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: id == null || session == null
+              ? const Center(child: Text('Open this from your parking visit.'))
+              : session.when(
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => ListView(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    children: [
                       Text(
-                        'Fee ${minorLabel(item['quotedAmountMinor'])}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22,
-                          color: AppColors.primary,
-                        ),
+                        error is ApiException
+                            ? error.message
+                            : 'Could not refresh this visit.',
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(color: AppColors.occupied, fontWeight: FontWeight.w700),
+                      TextButton(
+                        onPressed: () => _refresh(id),
+                        child: const Text('Retry'),
+                      ),
+                    ],
                   ),
+                  data: (item) => item == null
+                      ? Center(
+                          child: TextButton(
+                            onPressed: () => context.go(RoutePaths.parkingHistory),
+                            child: const Text('Visit not found. Open parking history'),
+                          ),
+                        )
+                      : _visit(context, id, item, session.isLoading),
                 ),
-              if (phase == 'arriving')
-                const Text(
-                  'Drive to the bay. The bay sensor confirms parking automatically.',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                )
-              else if (phase == 'exiting')
-                const Text(
-                  'Exit authorized. The visit completes when the bay sensor reads empty.',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                )
-              else if (paid && phase == 'parked')
-                PrimaryButton(
-                  label: _busy ? 'Leaving' : 'Leave parking',
-                  icon: Icons.logout,
-                  onPressed: _busy ? null : () => _leave(sessionId),
-                )
-              else if (phase == 'parked')
-                PrimaryButton(
-                  label: 'Pay the fee',
-                  icon: Icons.payments_outlined,
-                  onPressed: () => context.go(
-                    RoutePaths.checkout.replaceFirst(':sessionId', sessionId),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                onPressed: () => context.go(
-                  RoutePaths.parkingGuidance.replaceFirst(':bookingId', bookingId),
-                ),
-                child: const Text('Watch live'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton(
-                onPressed: () => context.go(
-                  RoutePaths.qrTicket.replaceFirst(':bookingId', bookingId),
-                ),
-                child: const Text('Open pass'),
-              ),
-            ],
-          );
-        },
+        ),
       ),
     );
   }
 
-  Future<void> _leave(String sessionId) async {
+  Widget _visit(BuildContext context, String id, DriverVisit visit, bool refreshing) {
+    final stage = visit.stage;
+    final theme = Theme.of(context);
+    final started = visit.startedAt;
+    final ended = visit.endedAt;
+    final receipt = visit.receiptId;
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        Text('${visit.facilityName} · Bay ${visit.slotCode}', style: theme.textTheme.headlineSmall),
+        Text([visit.referenceCode, ?visit.plate].join(' · ')),
+        if (started != null)
+          Text('Entry ${DateTimeUtils.formatDate(started)} · ${DateTimeUtils.formatTime(started)}'),
+        if (ended != null)
+          Text('Exit ${DateTimeUtils.formatDate(ended)} · ${DateTimeUtils.formatTime(ended)}'),
+        if (visit.feeMinor != null) Text('Fee ${minorLabel(visit.feeMinor)}'),
+        const SizedBox(height: AppSpacing.md),
+        DriverVisitProgress(stage: stage),
+        const SizedBox(height: AppSpacing.md),
+        if (_error case final message?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(message, style: TextStyle(color: theme.colorScheme.error)),
+          ),
+        if (stage == DriverVisitStage.parked)
+          PrimaryButton(
+            label: 'Review fee and pay',
+            icon: Icons.payments_outlined,
+            onPressed: refreshing
+                ? null
+                : () => context.push(RoutePaths.checkout.replaceFirst(':sessionId', id)),
+          ),
+        if (stage == DriverVisitStage.paid)
+          PrimaryButton(
+            label: _busy ? 'Requesting exit…' : 'Leave parking',
+            icon: Icons.logout,
+            isLoading: _busy,
+            onPressed: refreshing || _busy ? null : () => _leave(id),
+          ),
+        if (stage == DriverVisitStage.completed) ...[
+          if (receipt != null)
+            PrimaryButton(
+              label: 'View receipt',
+              icon: Icons.receipt_long_outlined,
+              onPressed: () => context.push(
+                RoutePaths.parkingReceipt.replaceFirst(':receiptId', receipt),
+              ),
+            )
+          else
+            const Text('No receipt is available for this visit.'),
+          TextButton(
+            onPressed: () => context.go(RoutePaths.parkingHistory),
+            child: const Text('Parking history'),
+          ),
+        ] else ...[
+          TextButton.icon(
+            onPressed: refreshing || _busy ? null : () => _refresh(id),
+            icon: const Icon(Icons.refresh),
+            label: Text(refreshing ? 'Refreshing…' : 'Refresh visit status'),
+          ),
+          if (visit.bookingId case final bookingId?)
+            TextButton(
+              onPressed: () => context.push(
+                RoutePaths.qrTicket.replaceFirst(':bookingId', bookingId),
+              ),
+              child: const Text('Open gate pass'),
+            ),
+        ],
+      ],
+    );
+  }
+
+  void _refresh(String id) {
+    setState(() => _error = null);
+    ref.invalidate(driverVisitProvider(id));
+  }
+
+  Future<void> _leave(String id) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final result = await ref.read(parkingLifecycleApiProvider).departAfterPayment(sessionId);
-      ref.invalidate(activeParkingSessionProvider);
-      ref.invalidate(myBookingsProvider);
-      ref.invalidate(facilitySlotsProvider);
-      ref.invalidate(demoWalletProvider);
-      final receiptId = result['receiptId'];
-      if (!mounted) {
-        return;
-      }
-      if (receiptId == null || '$receiptId'.isEmpty) {
-        context.go(RoutePaths.driverHome);
-        return;
-      }
-      context.go(RoutePaths.parkingReceipt.replaceFirst(':receiptId', '$receiptId'));
-    } on ApiException catch (error) {
-      setState(() => _error = error.message);
-    } finally {
+      await ref.read(requestDriverExitProvider)(id);
+      if (mounted) await ref.read(driverVisitProvider(id).future);
+    } catch (error) {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() => _error = error is ApiException
+            ? error.message
+            : 'Could not verify the exit request. Refresh the visit before retrying.');
+        ref.invalidate(driverVisitProvider(id));
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _loadToken(String bookingId) async {
-    if (_token != null) {
-      return;
-    }
-    final value = await const SecureStorageService().read(
-      BookingRemoteDataSource.ticketKey(bookingId),
-    );
-    if (mounted && value != null && value.isNotEmpty) {
-      setState(() => _token = value);
-    }
-  }
-}
-
-class _Plate extends StatelessWidget {
-  const _Plate({required this.plate});
-
-  final String plate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.primary, width: 2),
-      ),
-      child: Text(
-        plate,
-        style: const TextStyle(
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.4,
-          color: AppColors.primary,
-        ),
-      ),
-    );
   }
 }

@@ -31,7 +31,9 @@ class DriverSideMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(authSessionControllerProvider).session;
-    final name = session?.fullName.trim().isNotEmpty == true ? session!.fullName.trim() : 'Driver';
+    final name = session?.fullName.trim().isNotEmpty == true
+        ? session!.fullName.trim()
+        : 'Driver';
     final location = GoRouterState.of(context).uri.path;
     return Drawer(
       backgroundColor: AppColors.surface,
@@ -48,21 +50,31 @@ class DriverSideMenu extends ConsumerWidget {
                 children: [
                   const Text(
                     'SmartPark',
-                    style: TextStyle(color: AppColors.secondaryContainer, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      color: AppColors.secondaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.onPrimary, fontSize: 22, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: AppColors.onPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     session?.email ?? '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xFFD0E5F9), fontSize: 13),
+                    style: const TextStyle(
+                      color: Color(0xFFD0E5F9),
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -120,7 +132,13 @@ class DriverSideMenu extends ConsumerWidget {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.logout, color: AppColors.occupied),
-              title: const Text('Sign out', style: TextStyle(color: AppColors.occupied, fontWeight: FontWeight.w700)),
+              title: const Text(
+                'Sign out',
+                style: TextStyle(
+                  color: AppColors.occupied,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await ref.read(authSessionControllerProvider.notifier).logout();
@@ -158,7 +176,10 @@ class _Item extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: selected ? AppColors.secondary : AppColors.primary),
+      leading: Icon(
+        icon,
+        color: selected ? AppColors.secondary : AppColors.primary,
+      ),
       title: Text(
         label,
         maxLines: 1,

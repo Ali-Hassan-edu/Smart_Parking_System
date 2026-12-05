@@ -36,11 +36,10 @@ List<HourForecast> forecastByHour(
   final available = List<double>.filled(24, 0);
   final samples = List<int>.filled(24, 0);
   for (final row in snapshots) {
-    final observed = DateTime.tryParse('${row['observed_at']}')?.toUtc();
-    if (observed == null) {
+    final local = forecastLocalTime(row['observed_at']);
+    if (local == null) {
       continue;
     }
-    final local = observed.add(const Duration(hours: 5));
     if (weekday != null && local.weekday != weekday) {
       continue;
     }
@@ -66,11 +65,24 @@ List<HourForecast> forecastByHour(
 }
 
 List<HourForecast> recommendedWindow(List<HourForecast> hours) {
-  final usable = hours.where((hour) => hour.samples > 0).toList();
+  final usable = hours
+      .where((hour) => hour.samples > 0 && hour.total > 0)
+      .toList();
   if (usable.isEmpty) {
     return [];
   }
-  usable.sort((a, b) => a.occupied.compareTo(b.occupied));
-  final best = usable.first.hour;
-  return hours.where((hour) => hour.hour == best || hour.hour == (best + 1) % 24).toList();
+  usable.sort((a, b) {
+    final ratio = (a.occupied / a.total).compareTo(b.occupied / b.total);
+    if (ratio != 0) return ratio;
+    final capacity = b.available.compareTo(a.available);
+    return capacity == 0 ? a.hour.compareTo(b.hour) : capacity;
+  });
+  final best = usable.first;
+  final next = usable
+      .where((hour) => hour.hour == (best.hour + 1) % 24)
+      .firstOrNull;
+  return [best, ?next];
 }
+
+DateTime? forecastLocalTime(Object? observed) =>
+    DateTime.tryParse('$observed')?.toUtc().add(const Duration(hours: 5));

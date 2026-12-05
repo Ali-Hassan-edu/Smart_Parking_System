@@ -47,46 +47,46 @@ class DriverBottomNavigation extends StatelessWidget {
         child: SizedBox(
           height: 62,
           child: Row(
-          children: [
-            for (final destination in driverDestinations)
-              Expanded(
-                child: InkWell(
-                  onTap: () => context.go(destination.path),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        destination.icon,
-                        size: 22,
-                        color: location.startsWith(destination.path)
-                            ? AppColors.secondary
-                            : AppColors.secondaryText,
-                      ),
-                      const SizedBox(height: 2),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Text(
-                          destination.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: location.startsWith(destination.path)
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: location.startsWith(destination.path)
-                                ? AppColors.secondary
-                                : AppColors.secondaryText,
+            children: [
+              for (final destination in driverDestinations)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => context.go(destination.path),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          destination.icon,
+                          size: 22,
+                          color: location.startsWith(destination.path)
+                              ? AppColors.secondary
+                              : AppColors.secondaryText,
+                        ),
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Text(
+                            destination.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: location.startsWith(destination.path)
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: location.startsWith(destination.path)
+                                  ? AppColors.secondary
+                                  : AppColors.secondaryText,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );

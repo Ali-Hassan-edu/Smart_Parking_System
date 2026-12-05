@@ -51,37 +51,40 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Forgot password')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Forgot password'),
+      ),
       body: SafeArea(
         child: Form(
-        key: _formKey,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            const Text(
-              'Enter the email for your SmartPark account. The reset link is sent by Supabase Auth.',
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: 'Email',
-              controller: _email,
-              validator: (value) => value != null && value.contains('@')
-                  ? null
-                  : 'Enter an email',
-            ),
-            if (_message != null) ...[
+          key: _formKey,
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              const Text(
+                'Enter the email for your SmartPark account. The reset link is sent by Supabase Auth.',
+              ),
               const SizedBox(height: AppSpacing.md),
-              Text(_message!),
+              AppTextField(
+                label: 'Email',
+                controller: _email,
+                validator: (value) => value != null && value.contains('@')
+                    ? null
+                    : 'Enter an email',
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(_message!),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: _sending ? 'Sending' : 'Send reset email',
+                onPressed: _sending ? null : _submit,
+              ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: _sending ? 'Sending' : 'Send reset email',
-              onPressed: _sending ? null : _submit,
-            ),
-          ],
+          ),
         ),
-      ),
       ),
     );
   }

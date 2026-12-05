@@ -44,6 +44,7 @@ class VehicleModel {
       modelName: '${json['model'] ?? ''}',
       color: '${json['color'] ?? ''}',
       isDefault: json['isDefault'] == true,
+      nickname: '${json['nickname'] ?? ''}',
     );
   }
 

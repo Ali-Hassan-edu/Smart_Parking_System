@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:smartpark/core/network/live_events.dart';
@@ -7,27 +9,42 @@ import 'package:smartpark/features/authentication/presentation/providers/auth_se
 /// Refreshes confirmed parking state from Supabase Realtime.
 class SupabaseLiveSync extends Notifier<String> {
   RealtimeChannel? _channel;
+  Timer? _batch;
+  Timer? _reconcile;
+  String? _userId;
+  int _generation = 0;
+  bool _disposed = false;
 
   @override
   String build() {
     ref.listen(authSessionControllerProvider, (previous, next) {
-      _bind(next.signedIn);
+      _bind(next.signedIn ? next.session?.userId : null);
     });
-    ref.onDispose(_close);
+    ref.onDispose(() {
+      _disposed = true;
+      _close();
+    });
     Future<void>.microtask(() {
-      _bind(ref.read(authSessionControllerProvider).signedIn);
+      if (_disposed) return;
+      final auth = ref.read(authSessionControllerProvider);
+      _bind(auth.signedIn ? auth.session?.userId : null);
     });
     return 'idle';
   }
 
-  void _bind(bool signedIn) {
+  void _bind(String? userId) {
+    if (_disposed || (_channel != null && userId == _userId)) return;
     _close();
+    _userId = userId;
     final client = SupabaseGateway.requireClientOrNull();
-    if (!signedIn || client == null) {
+    if (userId == null || client == null) {
       state = 'signed-out';
       return;
     }
-    final channel = client.channel('smartpark-confirmed-state');
+    state = 'connecting';
+    final channel = client.channel(
+      'smartpark-confirmed-state-${++_generation}',
+    );
     for (final table in [
       'parking_slots',
       'bookings',
@@ -39,25 +56,50 @@ class SupabaseLiveSync extends Notifier<String> {
       'gate_events',
       'entry_requests',
     ]) {
-      channel.onPostgresChanges(
-        event: PostgresChangeEvent.all,
-        schema: 'public',
-        table: table,
-        callback: (_) {
-          ref.read(liveRevisionProvider.notifier).bump();
-        },
-      );
+      // Realtime cannot apply row policies to DELETE payloads. Deleted rows
+      // are reconciled by the authoritative refresh instead.
+      for (final event in [
+        PostgresChangeEvent.insert,
+        PostgresChangeEvent.update,
+      ]) {
+        channel.onPostgresChanges(
+          event: event,
+          schema: 'public',
+          table: table,
+          callback: (_) {
+            if (!identical(_channel, channel)) return;
+            _batch ??= Timer(const Duration(milliseconds: 120), () {
+              _batch = null;
+              _refresh();
+            });
+          },
+        );
+      }
     }
     _channel = channel;
     channel.subscribe((status, _) {
+      if (!identical(_channel, channel)) return;
       state = status.name;
       if (status == RealtimeSubscribeStatus.subscribed) {
-        ref.read(liveRevisionProvider.notifier).bump();
+        _refresh();
       }
     });
+    // Reconcile missed changes during a disconnect and time-based bay holds
+    // that enter their active window without a database write.
+    _reconcile = Timer.periodic(const Duration(seconds: 30), (_) => _refresh());
+  }
+
+  void _refresh() {
+    if (!_disposed && _channel != null) {
+      ref.read(liveRevisionProvider.notifier).bump();
+    }
   }
 
   void _close() {
+    _batch?.cancel();
+    _batch = null;
+    _reconcile?.cancel();
+    _reconcile = null;
     final channel = _channel;
     _channel = null;
     if (channel != null) {

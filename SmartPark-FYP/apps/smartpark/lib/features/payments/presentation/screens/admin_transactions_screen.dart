@@ -9,7 +9,10 @@ class AdminTransactionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StaffRecordsPage(
       title: 'Transactions',
-      subtitle: 'Simulated wallet entries. Amounts are minor currency units.',
+      adminSection: 'Billing',
+      adminIcon: Icons.receipt_long_outlined,
+      subtitle:
+          'Simulated wallet activity. Amounts are shown in Pakistani rupees.',
       columns: const ['kind', 'direction', 'amount_minor', 'created_at'],
       load: () => staffRows('wallet_transactions', orderBy: 'created_at'),
     );

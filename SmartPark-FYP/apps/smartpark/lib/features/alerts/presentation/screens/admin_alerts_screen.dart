@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
-import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/shared/widgets/data/admin_records_workspace.dart';
 
 class AdminAlertsScreen extends StatefulWidget {
   const AdminAlertsScreen({super.key});
@@ -25,38 +23,58 @@ class _AdminAlertsScreenState extends State<AdminAlertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Alerts')),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+    return AdminRecordsWorkspace(
+      section: 'Monitoring',
+      title: 'Alerts',
+      icon: Icons.notifications_active_outlined,
+      description: 'Review operational alerts and filter by severity.',
+      child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return snapshot.hasError
-                ? Center(child: Text('${snapshot.error}'))
-                : const Center(child: CircularProgressIndicator());
+                ? AdminRecordState.error(message: '${snapshot.error}')
+                : const AdminRecordState.loading(title: 'Loading alerts…');
           }
-          final rows = snapshot.data!.where((row) => _severity == 'all' || row['severity'] == _severity).toList();
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          final rows = snapshot.data!
+              .where(
+                (row) => _severity == 'all' || row['severity'] == _severity,
+              )
+              .toList();
+          return AdminRecordSections(
             children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final severity in ['all', 'info', 'warning', 'critical'])
-                    ChoiceChip(
-                      label: Text(severity),
-                      selected: _severity == severity,
-                      onSelected: (_) => setState(() => _severity = severity),
-                    ),
-                ],
+              AdminRecordPanel(
+                title: 'Severity',
+                child: AdminRecordFilters(
+                  values: const ['all', 'info', 'warning', 'critical'],
+                  selected: _severity,
+                  onChanged: (severity) => setState(() => _severity = severity),
+                ),
               ),
+              Text(
+                '${rows.length} ${rows.length == 1 ? 'alert' : 'alerts'}',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (rows.isEmpty)
+                const AdminRecordState.empty(
+                  title: 'No alerts match this filter',
+                ),
               for (final row in rows)
-                ListTile(
-                  title: Text('${row['severity']} · ${row['kind']} · ${row['status']}'),
-                  subtitle: Text('${row['message']}'),
+                AdminRecordEntry(
+                  key: ValueKey(row['id']),
+                  icon: Icons.notification_important_outlined,
+                  title: adminRecordLabel(row['kind']),
+                  description: '${row['message'] ?? ''}',
+                  details: [
+                    AdminRecordStatus(row['severity']),
+                    AdminRecordStatus(row['status']),
+                    Text(adminRecordDate(row['created_at'])),
+                  ],
                   onTap: () => context.go(
-                    RoutePaths.adminAlertDetails.replaceFirst(':alertId', '${row['id']}'),
+                    RoutePaths.adminAlertDetails.replaceFirst(
+                      ':alertId',
+                      '${row['id']}',
+                    ),
                   ),
                 ),
             ],

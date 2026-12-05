@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/simulation/presentation/painters/yard_design.dart';
+import 'package:smartpark/shared/widgets/art/vehicle_art.dart';
 
 class TwinBay {
   const TwinBay({
@@ -61,13 +62,13 @@ class TwinPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / YardDesign.width, size.height / YardDesign.height);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(0, 0, YardDesign.width, YardDesign.height),
-        const Radius.circular(16),
-      ),
-      Paint()..color = AppColors.primary,
+    final frame = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, 0, YardDesign.width, YardDesign.height),
+      const Radius.circular(16),
     );
+    // Vehicles that leave through the exit drive out of view instead of over the page.
+    canvas.clipRRect(frame);
+    canvas.drawRRect(frame, Paint()..color = AppColors.primary);
     for (final lane in const [
       Rect.fromLTWH(16, 192, 928, 36),
       Rect.fromLTWH(28, 84, 904, 28),
@@ -132,58 +133,46 @@ class TwinPainter extends CustomPainter {
     _gate(canvas, const Offset(888, YardDesign.laneY - 18), exitOpen);
     _text(canvas, 'ENTRY', const Offset(48, YardDesign.laneY - 28));
     _text(canvas, 'EXIT', const Offset(912, YardDesign.laneY - 28));
-    for (final mark in fleet) {
-      _vehicle(canvas, mark.at, mark.angle, mark.bike, roll);
+    for (var i = 0; i < fleet.length; i++) {
+      final mark = fleet[i];
+      _vehicle(
+        canvas,
+        mark.at,
+        mark.angle,
+        mark.bike,
+        VehicleArt.palette[1 + i % (VehicleArt.palette.length - 1)],
+      );
     }
     if (showVehicle) {
-      _vehicle(canvas, vehicle, rotation, vehicleIsBike, roll);
+      _vehicle(canvas, vehicle, rotation, vehicleIsBike, VehicleArt.palette.first, highlight: true);
     }
     canvas.restore();
   }
 
-  void _vehicle(Canvas canvas, Offset at, double angle, bool bike, double roll) {
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    canvas.rotate(angle);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        bike ? const Rect.fromLTWH(-8, -16, 16, 32) : const Rect.fromLTWH(-22, -9, 44, 18),
-        const Radius.circular(6),
-      ),
-      Paint()..color = AppColors.secondaryContainer,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        bike ? const Rect.fromLTWH(-8, -16, 16, 32) : const Rect.fromLTWH(-22, -9, 44, 18),
-        const Radius.circular(6),
-      ),
-      Paint()
-        ..color = AppColors.accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
-    );
-    if (!bike) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(const Rect.fromLTWH(-6, -6, 16, 12), const Radius.circular(3)),
-        Paint()..color = AppColors.primaryContainer,
+  void _vehicle(
+    Canvas canvas,
+    Offset at,
+    double angle,
+    bool bike,
+    Color body, {
+    bool highlight = false,
+  }) {
+    if (highlight) {
+      canvas.drawCircle(
+        at,
+        30,
+        Paint()..color = AppColors.secondaryContainer.withValues(alpha: 0.18),
       );
-      for (final wheel in const [Offset(-12, -9), Offset(12, -9), Offset(-12, 9), Offset(12, 9)]) {
-        canvas.save();
-        canvas.translate(wheel.dx, wheel.dy);
-        canvas.rotate(roll * math.pi * 2);
-        canvas.drawCircle(Offset.zero, 2.6, Paint()..color = AppColors.onPrimary);
-        canvas.drawLine(
-          const Offset(-2.2, 0),
-          const Offset(2.2, 0),
-          Paint()
-            ..color = AppColors.primary
-            ..strokeWidth = 1.2,
-        );
-        canvas.restore();
-      }
     }
-    canvas.drawCircle(const Offset(16, 0), 2, Paint()..color = AppColors.accent);
-    canvas.restore();
+    VehicleArt.topAt(
+      canvas,
+      at,
+      angle,
+      length: bike ? 30 : 46,
+      breadth: bike ? 13 : 22,
+      body: body,
+      bike: bike,
+    );
   }
 
   void _gate(Canvas canvas, Offset hinge, double openness) {

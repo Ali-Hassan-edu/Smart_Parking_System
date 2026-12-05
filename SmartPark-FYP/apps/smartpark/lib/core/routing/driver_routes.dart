@@ -39,7 +39,9 @@ final driverRoutes = <RouteBase>[
   GoRoute(
     path: RoutePaths.reviewBooking,
     name: RouteNames.reviewBooking,
-    builder: (context, state) => const ReviewBookingScreen(),
+    builder: (context, state) => ReviewBookingScreen(
+      bookingIds: state.uri.queryParametersAll['bookingId'] ?? const [],
+    ),
   ),
   GoRoute(
     path: RoutePaths.addDemoFunds,

@@ -8,7 +8,10 @@ class AdminGateLogsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StaffRecordsPage(
-      title: 'Gate events',
+      title: 'Gate logs',
+      adminSection: 'Parking operations',
+      adminIcon: Icons.door_sliding_outlined,
+      subtitle: 'Review recorded entry and exit decisions.',
       columns: const ['direction', 'outcome', 'created_at', 'booking_id'],
       load: () => staffRows('gate_events', orderBy: 'created_at'),
     );

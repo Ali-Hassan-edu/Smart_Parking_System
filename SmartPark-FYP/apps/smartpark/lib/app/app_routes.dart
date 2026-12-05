@@ -1,8 +1,10 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/auth_guard.dart';
 import 'package:smartpark/core/routing/route_names.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
+import 'package:smartpark/core/theme/admin_console_theme.dart';
 import 'package:smartpark/features/authentication/presentation/states/auth_session_state.dart';
 import 'package:smartpark/features/authentication/presentation/screens/admin_login_screen.dart';
 import 'package:smartpark/features/authentication/presentation/screens/forgot_password_screen.dart';
@@ -39,11 +41,19 @@ List<RouteBase> buildPublicRoutes(AuthSessionState Function() readAuth) {
       name: RouteNames.adminLogin,
       redirect: (BuildContext context, GoRouterState state) =>
           signedInHome(readAuth(), state.uri.path),
-      builder: (context, state) => const AdminLoginScreen(),
+      builder: (context, state) => Theme(
+        data: AdminConsoleTheme.apply(
+          Theme.of(context),
+          reduceMotion: MediaQuery.disableAnimationsOf(context),
+        ),
+        child: const AdminLoginScreen(),
+      ),
     ),
     GoRoute(
       path: RoutePaths.onboarding,
       name: RouteNames.onboarding,
+      // Onboarding is part of the phone app only; the web portal is for staff.
+      redirect: (context, state) => kIsWeb ? RoutePaths.adminLogin : null,
       builder: (context, state) => const OnboardingScreen(),
     ),
     GoRoute(

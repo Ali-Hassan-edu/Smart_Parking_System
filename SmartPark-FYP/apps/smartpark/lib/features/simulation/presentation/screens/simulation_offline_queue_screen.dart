@@ -2,53 +2,88 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
-import 'package:smartpark/core/theme/app_spacing.dart';
 import 'package:smartpark/core/utils/date_time_utils.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
-import 'package:smartpark/shared/widgets/buttons/primary_button.dart';
+import 'package:smartpark/shared/widgets/data/admin_records_workspace.dart';
 
-class SimulationOfflineQueueScreen extends StatelessWidget {
+class SimulationOfflineQueueScreen extends StatefulWidget {
   const SimulationOfflineQueueScreen({super.key});
 
   @override
+  State<SimulationOfflineQueueScreen> createState() =>
+      _SimulationOfflineQueueScreenState();
+}
+
+class _SimulationOfflineQueueScreenState
+    extends State<SimulationOfflineQueueScreen> {
+  late Future<List<Map<String, dynamic>>> _bookings;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  void _refresh() {
+    _bookings = staffRows(
+      'bookings',
+      columns:
+          'reference_code, scheduled_arrival_at, vehicles(registration_number), parking_slots(code)',
+      equals: {'status': 'confirmed'},
+      orderBy: 'scheduled_arrival_at',
+      descending: false,
+      limit: 40,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Waiting vehicles')),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: staffRows(
-          'bookings',
-          columns: 'reference_code, scheduled_arrival_at, vehicles(registration_number), parking_slots(code)',
-          equals: {'status': 'confirmed'},
-          orderBy: 'scheduled_arrival_at',
-          descending: false,
-          limit: 40,
+    return AdminRecordsWorkspace(
+      section: 'Digital twin',
+      title: 'Expected arrivals',
+      description:
+          'Confirmed reservations ordered by scheduled arrival. Open the yard to see who is actually waiting at the gate.',
+      icon: Icons.schedule_outlined,
+      actions: [
+        FilledButton.icon(
+          icon: const Icon(Icons.map_outlined),
+          label: const Text('Open live yard'),
+          onPressed: () => context.go(RoutePaths.adminLiveParking),
         ),
+        OutlinedButton.icon(
+          onPressed: () => setState(_refresh),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Refresh'),
+        ),
+      ],
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _bookings,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const AdminRecordState.loading(
+              title: 'Loading expected arrivals…',
+            );
           }
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            return const AdminRecordState.error(
+              message: 'Could not load confirmed reservations.',
+            );
           }
           final rows = snapshot.data ?? const <Map<String, dynamic>>[];
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          return AdminRecordSections(
             children: [
-              const Text('These confirmed bookings are waiting for the gate. The yard authorizes them one at a time.'),
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: 'Open the yard',
-                icon: Icons.play_circle_outline,
-                onPressed: () => context.go(RoutePaths.adminLiveParking),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (rows.isEmpty) const Text('No vehicle is waiting.'),
+              if (rows.isEmpty)
+                const AdminRecordState.empty(
+                  title: 'No expected arrivals',
+                  message: 'Confirmed reservations will appear here.',
+                ),
               for (final row in rows)
-                ListTile(
-                  title: Text(_plate(row)),
-                  subtitle: Text('${_slot(row)} · ${_when(row['scheduled_arrival_at'])}'),
+                AdminRecordEntry(
+                  key: ValueKey(row['reference_code']),
+                  icon: Icons.directions_car_outlined,
+                  title: _plate(row),
+                  description:
+                      '${_slot(row)} · ${_when(row['scheduled_arrival_at'])}',
+                  details: const [AdminRecordStatus('confirmed')],
                 ),
             ],
           );

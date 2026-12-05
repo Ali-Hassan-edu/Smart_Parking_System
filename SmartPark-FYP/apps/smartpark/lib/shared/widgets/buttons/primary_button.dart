@@ -6,6 +6,7 @@ class PrimaryButton extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.expand = true,
+    this.isLoading = false,
     super.key,
   });
 
@@ -13,6 +14,7 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool expand;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +24,16 @@ class PrimaryButton extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    final button = icon == null
+    final button = isLoading
+        ? FilledButton.icon(
+            onPressed: null,
+            icon: const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            label: text,
+          )
+        : icon == null
         ? FilledButton(onPressed: onPressed, child: text)
         : FilledButton.icon(
             onPressed: onPressed,

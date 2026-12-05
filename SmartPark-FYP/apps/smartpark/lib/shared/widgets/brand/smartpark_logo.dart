@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
+import 'package:smartpark/shared/widgets/brand/smartpark_mark.dart';
 
 class SmartParkLogo extends StatelessWidget {
   const SmartParkLogo({this.compact = false, this.onDark = false, super.key});
@@ -12,23 +13,7 @@ class SmartParkLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.primaryContainer,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Text(
-            'P',
-            style: TextStyle(
-              color: AppColors.accent,
-              fontWeight: FontWeight.w700,
-              fontSize: 20,
-            ),
-          ),
-        ),
+        const SmartParkMark(size: 36),
         if (!compact) ...[
           const SizedBox(width: 8),
           Text(

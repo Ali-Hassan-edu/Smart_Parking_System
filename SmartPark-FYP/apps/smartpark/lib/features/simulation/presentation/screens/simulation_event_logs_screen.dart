@@ -1,65 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
-import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/core/utils/date_time_utils.dart';
-import 'package:smartpark/shared/navigation/app_back_button.dart';
+import 'package:smartpark/features/operator_dashboard/presentation/widgets/operator_event_feed.dart';
+import 'package:smartpark/shared/widgets/data/admin_records_workspace.dart';
 
-class SimulationEventLogsScreen extends StatelessWidget {
+class SimulationEventLogsScreen extends StatefulWidget {
   const SimulationEventLogsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Event logs')),
-      body: FutureBuilder<List<List<Map<String, dynamic>>>>(
-        future: Future.wait([
-          staffRows('gate_events', columns: 'direction, outcome, created_at', orderBy: 'created_at', limit: 40),
-          staffRows('sensor_events', columns: 'event_type, device_id, occurred_at', orderBy: 'occurred_at', limit: 40),
-        ]),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
-          }
-          final gates = snapshot.data![0];
-          final sensors = snapshot.data![1];
-          if (gates.isEmpty && sensors.isEmpty) {
-            return const Center(child: Text('No gate or sensor events yet.'));
-          }
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              const Text('Gate', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
-              if (gates.isEmpty) const ListTile(title: Text('No gate events yet.')),
-              for (final row in gates)
-                ListTile(
-                  title: Text('${row['direction']} · ${row['outcome']}'),
-                  subtitle: Text(_when(row['created_at'])),
-                ),
-              const SizedBox(height: AppSpacing.md),
-              const Text('Sensors', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
-              if (sensors.isEmpty) const ListTile(title: Text('No sensor events yet.')),
-              for (final row in sensors)
-                ListTile(
-                  title: Text('${row['device_id']} · ${row['event_type']}'),
-                  subtitle: Text(_when(row['occurred_at'])),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  State<SimulationEventLogsScreen> createState() =>
+      _SimulationEventLogsScreenState();
 }
 
-String _when(Object? value) {
-  final parsed = DateTime.tryParse('$value');
-  if (parsed == null) {
-    return '';
-  }
-  return '${DateTimeUtils.formatDate(parsed)} ${DateTimeUtils.formatTime(parsed)}';
+class _SimulationEventLogsScreenState extends State<SimulationEventLogsScreen> {
+  OperatorEventFilter _filter = OperatorEventFilter.sensors;
+
+  @override
+  Widget build(BuildContext context) => AdminRecordsWorkspace(
+    section: 'Digital twin',
+    title: 'Yard event log',
+    icon: Icons.receipt_long_outlined,
+    description:
+        'Review recent sensor readings, gate decisions, and reservation updates.',
+    actions: [
+      for (final (filter, label) in const [
+        (OperatorEventFilter.all, 'All'),
+        (OperatorEventFilter.sensors, 'Sensors'),
+        (OperatorEventFilter.gates, 'Gates'),
+        (OperatorEventFilter.reservations, 'Reservations'),
+      ])
+        ChoiceChip(
+          selected: filter == _filter,
+          label: Text(label),
+          onSelected: (_) => setState(() => _filter = filter),
+        ),
+    ],
+    child: AdminRecordPanel(child: OperatorEventFeed(filter: _filter)),
+  );
 }

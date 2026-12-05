@@ -49,9 +49,14 @@ abstract final class RoleGuard {
     }
     // A page reload starts before the saved session is read; wait on the splash and come back here.
     if (restoring) {
-      return Uri(path: RoutePaths.splash, queryParameters: {'from': location}).toString();
+      return Uri(
+        path: RoutePaths.splash,
+        queryParameters: {'from': location},
+      ).toString();
     }
-    if (!kIsWeb && (requiredRole == UserRole.administrator || requiredRole == UserRole.operator)) {
+    if (!kIsWeb &&
+        (requiredRole == UserRole.administrator ||
+            requiredRole == UserRole.operator)) {
       return RoutePaths.staffOnWeb;
     }
     if (!signedIn || role == null || role == UserRole.guest) {
@@ -67,7 +72,10 @@ abstract final class RoleGuard {
 /// Where the splash continues after the session is restored: the page that was reloaded, if it is an app page.
 String? returnPathFrom(Uri uri) {
   final from = uri.queryParameters['from'];
-  if (from == null || !from.startsWith('/') || from.startsWith('//') || from.startsWith(RoutePaths.splash)) {
+  if (from == null ||
+      !from.startsWith('/') ||
+      from.startsWith('//') ||
+      from.startsWith(RoutePaths.splash)) {
     return null;
   }
   return from;

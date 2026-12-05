@@ -1,56 +1,79 @@
 import 'package:flutter/material.dart';
-import 'package:smartpark/core/supabase/staff_queries.dart';
-import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/core/theme/app_spacing.dart';
-import 'package:smartpark/core/utils/date_time_utils.dart';
+import 'package:smartpark/features/operator_dashboard/presentation/widgets/operator_event_feed.dart';
 import 'package:smartpark/shared/navigation/app_back_button.dart';
 
-class OperatorActivityLogsScreen extends StatelessWidget {
-  const OperatorActivityLogsScreen({super.key});
+class OperatorActivityLogsScreen extends StatefulWidget {
+  const OperatorActivityLogsScreen({this.simulation = false, super.key});
+
+  final bool simulation;
+
+  @override
+  State<OperatorActivityLogsScreen> createState() =>
+      _OperatorActivityLogsScreenState();
+}
+
+class _OperatorActivityLogsScreenState
+    extends State<OperatorActivityLogsScreen> {
+  OperatorEventFilter? _filter;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Operational logs')),
-      body: FutureBuilder<List<List<Map<String, dynamic>>>>(
-        future: Future.wait([
-          staffRows('gate_events', columns: 'direction, outcome, created_at', orderBy: 'created_at', limit: 40),
-          staffRows('sensor_events', columns: 'event_type, device_id, occurred_at', orderBy: 'created_at', limit: 40),
-        ]),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return snapshot.hasError
-                ? Center(child: Text('${snapshot.error}'))
-                : const Center(child: CircularProgressIndicator());
-          }
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: Text(widget.simulation ? 'Simulation logs' : 'Operational logs'),
+      ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              const Text('Gate events', style: TextStyle(fontWeight: FontWeight.w700)),
-              for (final row in snapshot.data![0])
-                ListTile(
-                  title: Text('${row['direction']} · ${row['outcome']}'),
-                  subtitle: Text(_when(row['created_at'])),
+              Text(
+                'Activity timeline',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const Text(
+                'Latest reservation status changes, gate decisions, and sensor readings.',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final filter in OperatorEventFilter.values)
+                    ChoiceChip(
+                      label: Text(switch (filter) {
+                        OperatorEventFilter.all => 'All',
+                        OperatorEventFilter.reservations => 'Reservations',
+                        OperatorEventFilter.gates => 'Gates',
+                        OperatorEventFilter.sensors => 'Sensors',
+                      }),
+                      selected: filter == _active,
+                      onSelected: (_) => setState(() => _filter = filter),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: OperatorEventFeed(filter: _active),
                 ),
-              const Text('Sensor events', style: TextStyle(fontWeight: FontWeight.w700)),
-              for (final row in snapshot.data![1])
-                ListTile(
-                  title: Text('${row['event_type']} · ${row['device_id']}'),
-                  subtitle: Text(_when(row['occurred_at'])),
-                ),
+              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
-}
 
-String _when(Object? value) {
-  final parsed = DateTime.tryParse('$value');
-  if (parsed == null) {
-    return '';
-  }
-  return '${DateTimeUtils.formatDate(parsed)} ${DateTimeUtils.formatTime(parsed)}';
+  OperatorEventFilter get _active =>
+      _filter ??
+      (widget.simulation
+          ? OperatorEventFilter.sensors
+          : OperatorEventFilter.all);
 }

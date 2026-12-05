@@ -11,9 +11,20 @@ class AdminParkingSessionsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return StaffRecordsPage(
       title: 'Parking sessions',
-      columns: const ['phase', 'started_at', 'parked_at', 'quoted_amount_minor'],
+      adminSection: 'Parking operations',
+      adminIcon: Icons.timelapse_outlined,
+      subtitle: 'Review session phases, parking times, and quoted charges.',
+      columns: const [
+        'phase',
+        'started_at',
+        'parked_at',
+        'quoted_amount_minor',
+      ],
       onOpen: (row) => context.go(
-        RoutePaths.adminSessionDetails.replaceFirst(':sessionId', '${row['id']}'),
+        RoutePaths.adminSessionDetails.replaceFirst(
+          ':sessionId',
+          '${row['id']}',
+        ),
       ),
       load: () => staffRows(
         'parking_sessions',

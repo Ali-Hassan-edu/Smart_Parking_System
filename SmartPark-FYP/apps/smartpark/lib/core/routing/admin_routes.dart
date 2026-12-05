@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:smartpark/core/routing/admin_route.dart';
 import 'package:smartpark/core/routing/route_names.dart';
 import 'package:smartpark/core/routing/route_paths.dart';
 import 'package:smartpark/features/admin_dashboard/presentation/screens/admin_dashboard_screen.dart';
@@ -6,6 +7,8 @@ import 'package:smartpark/features/admin_dashboard/presentation/screens/admin_li
 import 'package:smartpark/features/alerts/presentation/screens/admin_alert_details_screen.dart';
 import 'package:smartpark/features/alerts/presentation/screens/admin_alerts_screen.dart';
 import 'package:smartpark/features/analytics/presentation/screens/admin_analytics_screen.dart';
+import 'package:smartpark/features/analytics/presentation/screens/admin_bay_usage_screen.dart';
+import 'package:smartpark/features/profile/presentation/screens/admin_profile_screen.dart';
 import 'package:smartpark/features/billing/presentation/screens/admin_create_pricing_rule_screen.dart';
 import 'package:smartpark/features/billing/presentation/screens/admin_pricing_rules_screen.dart';
 import 'package:smartpark/features/bookings/presentation/screens/admin_reservation_details_screen.dart';
@@ -36,174 +39,184 @@ import 'package:smartpark/features/users/presentation/screens/admin_users_screen
 import 'package:smartpark/features/zones/presentation/screens/admin_zones_screen.dart';
 
 final adminRoutes = <RouteBase>[
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAddFacility,
     name: RouteNames.adminAddFacility,
     builder: (context, state) => const AdminAddFacilityScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminLayoutEditor,
     name: RouteNames.adminLayoutEditor,
     builder: (context, state) => const AdminLayoutEditorScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminReservations,
     name: RouteNames.adminReservations,
     builder: (context, state) => const AdminReservationsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminBookingCalendar,
     name: RouteNames.adminBookingCalendar,
     builder: (context, state) => const AdminBookingCalendarScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminRefunds,
     name: RouteNames.adminRefunds,
     builder: (context, state) => const AdminRefundScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminTransactions,
     name: RouteNames.adminTransactions,
     builder: (context, state) => const AdminTransactionsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminLiveParking,
     name: RouteNames.adminLiveParking,
     builder: (context, state) => const AdminLiveParkingScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminCreatePricingRule,
     name: RouteNames.adminCreatePricingRule,
     builder: (context, state) => const AdminCreatePricingRuleScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminFacilities,
     name: RouteNames.adminFacilities,
     builder: (context, state) => const AdminFacilitiesScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminGateLogs,
     name: RouteNames.adminGateLogs,
     builder: (context, state) => const AdminGateLogsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminPredictionDashboard,
     name: RouteNames.adminPredictionDashboard,
     builder: (context, state) => const AdminPredictionDashboardScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAuditLogs,
     name: RouteNames.adminAuditLogs,
     builder: (context, state) => const AdminAuditLogsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAddSlot,
     name: RouteNames.adminAddSlot,
     builder: (context, state) => const AdminAddSlotScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminDashboard,
     name: RouteNames.adminDashboard,
     builder: (context, state) => const AdminDashboardScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAnalytics,
     name: RouteNames.adminAnalytics,
     builder: (context, state) => const AdminAnalyticsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminParkingSessions,
     name: RouteNames.adminParkingSessions,
     builder: (context, state) => const AdminParkingSessionsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminSettings,
     name: RouteNames.adminSettings,
     builder: (context, state) => const AdminSettingsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminPricingRules,
     name: RouteNames.adminPricingRules,
     builder: (context, state) => const AdminPricingRulesScreen(),
   ),
-  GoRoute(
+  adminRoute(
+    path: RoutePaths.adminBayUsage,
+    name: RouteNames.adminBayUsage,
+    builder: (context, state) => const AdminBayUsageScreen(),
+  ),
+  adminRoute(
+    path: RoutePaths.adminProfile,
+    name: RouteNames.adminProfile,
+    builder: (context, state) => const AdminProfileScreen(),
+  ),
+  adminRoute(
     path: RoutePaths.adminReports,
     name: RouteNames.adminReports,
     builder: (context, state) => const AdminReportsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminSensorHealth,
     name: RouteNames.adminSensorHealth,
     builder: (context, state) => const AdminSensorHealthScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminFloors,
     name: RouteNames.adminFloors,
     builder: (context, state) => const AdminFloorsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAlerts,
     name: RouteNames.adminAlerts,
     builder: (context, state) => const AdminAlertsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminZones,
     name: RouteNames.adminZones,
     builder: (context, state) => const AdminZonesScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminParkingSlots,
     name: RouteNames.adminParkingSlots,
     builder: (context, state) => const AdminParkingSlotsScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminGateControl,
     name: RouteNames.adminGateControl,
     builder: (context, state) => const AdminGateControlScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminUsers,
     name: RouteNames.adminUsers,
     builder: (context, state) => const AdminUsersScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminRoles,
     name: RouteNames.adminRoles,
     builder: (context, state) => const AdminRolesScreen(),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminReservationDetails,
     name: RouteNames.adminReservationDetails,
     builder: (context, state) => AdminReservationDetailsScreen(
       bookingId: state.pathParameters['bookingId'],
     ),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminFacilityDetails,
     name: RouteNames.adminFacilityDetails,
     builder: (context, state) => AdminFacilityDetailsScreen(
       facilityId: state.pathParameters['facilityId'],
     ),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminSessionDetails,
     name: RouteNames.adminSessionDetails,
     builder: (context, state) =>
         AdminSessionDetailsScreen(sessionId: state.pathParameters['sessionId']),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminSensorDetails,
     name: RouteNames.adminSensorDetails,
     builder: (context, state) =>
         AdminSensorDetailsScreen(sensorId: state.pathParameters['sensorId']),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminAlertDetails,
     name: RouteNames.adminAlertDetails,
     builder: (context, state) =>
         AdminAlertDetailsScreen(alertId: state.pathParameters['alertId']),
   ),
-  GoRoute(
+  adminRoute(
     path: RoutePaths.adminSlotDetails,
     name: RouteNames.adminSlotDetails,
     builder: (context, state) =>

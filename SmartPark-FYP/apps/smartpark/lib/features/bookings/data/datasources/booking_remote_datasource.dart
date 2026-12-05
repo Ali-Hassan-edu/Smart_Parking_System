@@ -82,6 +82,46 @@ class BookingRemoteDataSource {
     });
   }
 
+  Future<List<String>> reserveBays({
+    required String facilityId,
+    required List<String> vehicleIds,
+    required DateTime start,
+    required DateTime end,
+    String? preferredSlotId,
+  }) {
+    return SupabaseGateway.guard(() async {
+      final result = await SupabaseGateway.requireClient().rpc(
+        'reserve_multiple_bays',
+        params: {
+          'p_facility_id': facilityId,
+          'p_vehicle_ids': vehicleIds,
+          'p_arrival': start.toUtc().toIso8601String(),
+          'p_departure': end.toUtc().toIso8601String(),
+          'p_preferred_slot_id': preferredSlotId,
+        },
+      );
+      final bookings = (result as List).cast<Map<String, dynamic>>();
+      final ids = <String>[];
+      for (final booking in bookings) {
+        final id = booking['bookingId'] as String;
+        ids.add(id);
+        final token = booking['ticketToken'] as String?;
+        if (token != null && token.isNotEmpty) {
+          try {
+            await storage.write(ticketKey(id), token);
+          } on Exception {
+            // The reservation is already committed. The pass screen can
+            // reissue an unused pass when this device has no cached token.
+          }
+        }
+      }
+      if (ids.length != vehicleIds.length) {
+        throw const FormatException('Unexpected number of reservations.');
+      }
+      return ids;
+    });
+  }
+
   Future<bool> availability({
     required String slotId,
     required DateTime start,

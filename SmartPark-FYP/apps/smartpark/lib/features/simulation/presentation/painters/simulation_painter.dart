@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
 import 'package:smartpark/features/simulation/domain/simulation_engine.dart';
+import 'package:smartpark/shared/widgets/art/vehicle_art.dart';
 
 class SimulationPainter extends CustomPainter {
   const SimulationPainter({
@@ -12,6 +13,7 @@ class SimulationPainter extends CustomPainter {
     required this.sensors,
     this.exitGateOpen = 0,
     this.selectedId,
+    this.reduceMotion = false,
   });
 
   final List<BayOffer> bays;
@@ -20,41 +22,87 @@ class SimulationPainter extends CustomPainter {
   final double exitGateOpen;
   final Map<String, SimSensor> sensors;
   final String? selectedId;
+  final bool reduceMotion;
 
   static const _road = 28.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.scale(size.width / SimulationEngine.width, size.height / SimulationEngine.height);
+    canvas.scale(
+      size.width / SimulationEngine.width,
+      size.height / SimulationEngine.height,
+    );
     final frame = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(0, 0, SimulationEngine.width, SimulationEngine.height),
+      const Rect.fromLTWH(
+        0,
+        0,
+        SimulationEngine.width,
+        SimulationEngine.height,
+      ),
       const Radius.circular(16),
     );
     canvas.clipRRect(frame);
     canvas.drawRRect(frame, Paint()..color = AppColors.primary);
     canvas.drawRect(
-      const Rect.fromLTWH(0, 0, SimulationEngine.apron, SimulationEngine.height),
+      const Rect.fromLTWH(
+        0,
+        0,
+        SimulationEngine.apron,
+        SimulationEngine.height,
+      ),
       Paint()..color = const Color(0xFF0B2A3D),
     );
     _roads(canvas);
     for (var index = 0; index < 8; index++) {
-      canvas.drawCircle(SimulationEngine.queueMark(index), 2.5, Paint()..color = AppColors.border);
+      canvas.drawCircle(
+        SimulationEngine.queueMark(index),
+        2.5,
+        Paint()..color = AppColors.border,
+      );
     }
     for (final bay in bays) {
       _bay(canvas, bay);
     }
-    _gate(canvas, const Offset(SimulationEngine.entryGateX, SimulationEngine.laneY - 18), gateOpen);
-    _gate(canvas, const Offset(SimulationEngine.exitGateX, SimulationEngine.laneY - 18), exitGateOpen);
-    _label(canvas, 'ENTRY', const Offset(SimulationEngine.entryGateX, 172), 10);
-    _label(canvas, 'EXIT', const Offset(SimulationEngine.exitGateX, 172), 10);
-    _label(canvas, 'QUEUE', const Offset(120, 236), 10);
-    _label(canvas, 'TURNED AWAY', const Offset(SimulationEngine.turnAwayX - 60, 24), 9);
+    _gate(
+      canvas,
+      const Offset(SimulationEngine.entryGateX, SimulationEngine.laneY - 18),
+      _gatePosition(gateOpen),
+    );
+    _gate(
+      canvas,
+      const Offset(SimulationEngine.exitGateX, SimulationEngine.laneY - 18),
+      _gatePosition(exitGateOpen),
+    );
+    _label(canvas, 'ENTRY', const Offset(SimulationEngine.entryGateX, 172), 14);
+    _label(
+      canvas,
+      'EXIT',
+      const Offset(SimulationEngine.exitGateX - 5, 172),
+      14,
+    );
+    _label(canvas, 'QUEUE', const Offset(120, 236), 14);
+    _label(
+      canvas,
+      'TURNED AWAY',
+      const Offset(SimulationEngine.turnAwayX - 60, 24),
+      13,
+    );
     for (final vehicle in vehicles) {
       if (vehicle.offstage || vehicle.motion == SimMotion.completed) {
         continue;
       }
-      _vehicle(canvas, vehicle);
+      if (!reduceMotion || vehicle.motion == SimMotion.parked) {
+        _vehicle(canvas, vehicle, vehicle.position, vehicle.angle);
+      } else if (vehicle.motion == SimMotion.queued ||
+          vehicle.motion == SimMotion.verifying && !vehicle.serverAccepted) {
+        _vehicle(
+          canvas,
+          vehicle,
+          SimulationEngine.queueMark(vehicle.queueIndex),
+          0,
+        );
+      }
     }
     canvas.restore();
   }
@@ -64,20 +112,59 @@ class SimulationPainter extends CustomPainter {
     const half = _road / 2;
     final roads = <Rect>[
       // Apron approach and the turn-away road.
-      Rect.fromLTRB(0, SimulationEngine.laneY - half, SimulationEngine.westX, SimulationEngine.laneY + half),
-      Rect.fromLTRB(SimulationEngine.turnAwayX - half, 0, SimulationEngine.turnAwayX + half, SimulationEngine.laneY),
+      Rect.fromLTRB(
+        0,
+        SimulationEngine.laneY - half,
+        SimulationEngine.westX,
+        SimulationEngine.laneY + half,
+      ),
+      Rect.fromLTRB(
+        SimulationEngine.turnAwayX - half,
+        0,
+        SimulationEngine.turnAwayX + half,
+        SimulationEngine.laneY,
+      ),
       // Main lane, north and south aisles.
-      Rect.fromLTRB(SimulationEngine.westX - half, SimulationEngine.laneY - 18, SimulationEngine.width, SimulationEngine.laneY + 18),
-      Rect.fromLTRB(SimulationEngine.westX - half, SimulationEngine.northY - half, SimulationEngine.eastX + half, SimulationEngine.northY + half),
-      Rect.fromLTRB(SimulationEngine.westX - half, SimulationEngine.southY - half, SimulationEngine.eastX + half, SimulationEngine.southY + half),
+      Rect.fromLTRB(
+        SimulationEngine.westX - half,
+        SimulationEngine.laneY - 18,
+        SimulationEngine.width,
+        SimulationEngine.laneY + 18,
+      ),
+      Rect.fromLTRB(
+        SimulationEngine.westX - half,
+        SimulationEngine.northY - half,
+        SimulationEngine.eastX + half,
+        SimulationEngine.northY + half,
+      ),
+      Rect.fromLTRB(
+        SimulationEngine.westX - half,
+        SimulationEngine.southY - half,
+        SimulationEngine.eastX + half,
+        SimulationEngine.southY + half,
+      ),
       // West and east connectors.
-      Rect.fromLTRB(SimulationEngine.westX - half, SimulationEngine.northY - half, SimulationEngine.westX + half, SimulationEngine.southY + half),
-      Rect.fromLTRB(SimulationEngine.eastX - half, SimulationEngine.northY - half, SimulationEngine.eastX + half, SimulationEngine.southY + half),
+      Rect.fromLTRB(
+        SimulationEngine.westX - half,
+        SimulationEngine.northY - half,
+        SimulationEngine.westX + half,
+        SimulationEngine.southY + half,
+      ),
+      Rect.fromLTRB(
+        SimulationEngine.eastX - half,
+        SimulationEngine.northY - half,
+        SimulationEngine.eastX + half,
+        SimulationEngine.southY + half,
+      ),
     ];
     for (final road in roads) {
       canvas.drawRect(road, paint);
     }
-    _dashes(canvas, const Offset(SimulationEngine.westX + 16, SimulationEngine.laneY), const Offset(SimulationEngine.eastX - 20, SimulationEngine.laneY));
+    _dashes(
+      canvas,
+      const Offset(SimulationEngine.westX + 16, SimulationEngine.laneY),
+      const Offset(SimulationEngine.eastX - 20, SimulationEngine.laneY),
+    );
     _arrow(canvas, const Offset(700, SimulationEngine.northY), 0);
     _arrow(canvas, const Offset(700, SimulationEngine.southY), 0);
     _arrow(canvas, const Offset(SimulationEngine.westX, 155), -math.pi / 2);
@@ -88,15 +175,18 @@ class SimulationPainter extends CustomPainter {
 
   void _bay(Canvas canvas, BayOffer bay) {
     final rect = SimulationEngine.viewBay(bay.stored);
-    final parked = vehicles.any((item) => item.slotCode == bay.code && item.motion == SimMotion.parked && !item.offstage);
+    final parked = vehicles.any(
+      (item) =>
+          item.slotCode == bay.code &&
+          item.motion == SimMotion.parked &&
+          item.parkRecorded,
+    );
     final held = vehicles.any(
       (item) =>
           item.slotCode == bay.code &&
-          !item.offstage &&
-          item.motion != SimMotion.parked &&
-          item.motion != SimMotion.completed &&
-          item.motion != SimMotion.rejected &&
-          !item.bayCleared,
+          item.serverAccepted &&
+          !item.exitRecorded &&
+          item.motion != SimMotion.rejected,
     );
     final color = bay.maintenance
         ? AppColors.offline
@@ -105,7 +195,10 @@ class SimulationPainter extends CustomPainter {
         : held || bay.reserved
         ? AppColors.reserved
         : AppColors.available;
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), Paint()..color = color.withValues(alpha: 0.32));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(6)),
+      Paint()..color = color.withValues(alpha: 0.32),
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, const Radius.circular(6)),
       Paint()
@@ -114,17 +207,23 @@ class SimulationPainter extends CustomPainter {
         ..strokeWidth = 2,
     );
     final road = SimulationEngine.roadFor(bay.stored);
-    final labelAt = road < rect.center.dy ? rect.bottomCenter - const Offset(0, 9) : rect.topCenter + const Offset(0, 9);
-    _label(canvas, bay.code, labelAt, 9);
+    final labelAt = road < rect.center.dy
+        ? rect.bottomCenter - const Offset(0, 9)
+        : rect.topCenter + const Offset(0, 9);
+    _label(canvas, bay.code, labelAt, 13);
     final sensor = sensors[bay.code];
-    final dot = sensor == SimSensor.occupied
-        ? AppColors.occupied
-        : sensor == SimSensor.vehicleDetected
-        ? AppColors.reserved
-        : sensor == SimSensor.sensorError
+    final dot = sensor == SimSensor.sensorError
         ? AppColors.offline
+        : parked || bay.occupied
+        ? AppColors.occupied
+        : sensor == SimSensor.vehicleDetected || sensor == SimSensor.occupied
+        ? AppColors.reserved
         : AppColors.available;
-    canvas.drawCircle(rect.topRight + const Offset(-7, 7), 3.5, Paint()..color = dot);
+    canvas.drawCircle(
+      rect.topRight + const Offset(-7, 7),
+      3.5,
+      Paint()..color = dot,
+    );
   }
 
   void _dashes(Canvas canvas, Offset from, Offset to) {
@@ -134,7 +233,11 @@ class SimulationPainter extends CustomPainter {
     final delta = to - from;
     final steps = (delta.distance / 16).floor();
     for (var index = 0; index < steps; index += 2) {
-      canvas.drawLine(from + delta * (index / steps), from + delta * ((index + 1) / steps), paint);
+      canvas.drawLine(
+        from + delta * (index / steps),
+        from + delta * ((index + 1) / steps),
+        paint,
+      );
     }
   }
 
@@ -147,25 +250,43 @@ class SimulationPainter extends CustomPainter {
       ..lineTo(-4, -5)
       ..lineTo(-4, 5)
       ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.surface.withValues(alpha: 0.35));
+    canvas.drawPath(
+      path,
+      Paint()..color = AppColors.surface.withValues(alpha: 0.35),
+    );
     canvas.restore();
   }
 
-  void _vehicle(Canvas canvas, SimVehicle vehicle) {
+  double _gatePosition(double open) =>
+      reduceMotion ? (open >= 1 ? 1 : 0) : open;
+
+  void _vehicle(
+    Canvas canvas,
+    SimVehicle vehicle,
+    Offset position,
+    double angle,
+  ) {
     canvas.save();
-    canvas.translate(vehicle.position.dx, vehicle.position.dy);
-    canvas.rotate(vehicle.angle);
-    final body = Rect.fromCenter(center: Offset.zero, width: vehicle.length, height: vehicle.breadth);
+    canvas.translate(position.dx, position.dy);
+    canvas.rotate(angle);
+    final body = Rect.fromCenter(
+      center: Offset.zero,
+      width: vehicle.bike ? 20 : 28,
+      height: vehicle.bike ? 10 : 14,
+    );
     final color = switch (vehicle.motion) {
       SimMotion.rejected => AppColors.occupied,
       SimMotion.verifying => AppColors.reserved,
-      _ => AppColors.surface,
+      _ => VehicleArt.colorFor(vehicle.plate),
     };
-    canvas.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(3)), Paint()..color = color);
-    // Windscreen marks the front of the vehicle.
-    canvas.drawRect(
-      Rect.fromLTWH(vehicle.length / 2 - 6, -vehicle.breadth / 2 + 1.5, 3, vehicle.breadth - 3),
-      Paint()..color = AppColors.primary.withValues(alpha: 0.6),
+    VehicleArt.topAt(
+      canvas,
+      Offset.zero,
+      0,
+      length: vehicle.bike ? 20 : 28,
+      breadth: vehicle.bike ? 10 : 14,
+      body: color,
+      bike: vehicle.bike,
     );
     if (vehicle.id == selectedId) {
       canvas.drawRRect(
@@ -197,11 +318,16 @@ class SimulationPainter extends CustomPainter {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(color: AppColors.surface, fontSize: size, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: AppColors.surface,
+          fontSize: size,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     painter.paint(canvas, at - Offset(painter.width / 2, painter.height / 2));
+    painter.dispose();
   }
 
   @override

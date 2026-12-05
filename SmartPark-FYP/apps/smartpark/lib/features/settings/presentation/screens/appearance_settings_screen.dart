@@ -9,7 +9,10 @@ class AppearanceSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Appearance')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('Appearance'),
+      ),
       body: const AppearanceChoices(),
     );
   }
@@ -24,15 +27,21 @@ class AppearanceChoices extends StatelessWidget {
       children: [
         ListTile(
           title: Text('SmartPark palette'),
-          subtitle: Text('Navy, teal, and a light surface. The phone dark setting does not recolor the app.'),
+          subtitle: Text(
+            'Navy, teal, and a light surface. The phone dark setting does not recolor the app.',
+          ),
         ),
         ListTile(
           title: Text('Arrival hold'),
-          subtitle: Text('Fixed at 15 minutes after the scheduled arrival. This is not a preference.'),
+          subtitle: Text(
+            'Fixed at 15 minutes after the scheduled arrival. This is not a preference.',
+          ),
         ),
         ListTile(
           title: Text('Occupancy confirmation'),
-          subtitle: Text('Three matching sensor readings are required. This is not a preference.'),
+          subtitle: Text(
+            'Three matching sensor readings are required. This is not a preference.',
+          ),
         ),
       ],
     );

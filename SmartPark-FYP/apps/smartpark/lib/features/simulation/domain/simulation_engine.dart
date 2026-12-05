@@ -21,6 +21,15 @@ enum GatePhase { closed, opening, open, closing }
 
 enum SimSensor { empty, vehicleDetected, occupied, sensorError }
 
+enum SimLogKind { movement, control, confirmed, attention }
+
+typedef SimLogEntry = ({
+  int id,
+  Duration elapsed,
+  String message,
+  SimLogKind kind,
+});
+
 class BayOffer {
   const BayOffer({
     required this.code,
@@ -132,7 +141,8 @@ class SimulationEngine {
   static const _gateTime = 0.45;
 
   final List<SimVehicle> vehicles = [];
-  final List<String> log = [];
+  final List<SimLogEntry> timeline = [];
+  List<String> get log => [for (final entry in timeline) entry.message];
   final Map<String, SimSensor> sensors = {};
   final Set<String> _claimed = {};
   final Map<String, String> _zoneHolder = {};
@@ -148,6 +158,8 @@ class SimulationEngine {
   bool awaitServer = false;
   double speed = 1;
   int _order = 0;
+  int _nextLogId = 0;
+  double _elapsed = 0;
 
   /// Smallest centre-to-centre distance ever seen between two vehicles on the road.
   double closestApproach = double.infinity;
@@ -159,7 +171,8 @@ class SimulationEngine {
     _zones = _buildZones(value);
   }
 
-  static Offset queueMark(int index) => Offset(turnAwayX - index * queueGap, laneY);
+  static Offset queueMark(int index) =>
+      Offset(turnAwayX - index * queueGap, laneY);
 
   static Rect viewBay(Rect stored) => stored.shift(const Offset(apron, 0));
 
@@ -175,7 +188,8 @@ class SimulationEngine {
     return laneY;
   }
 
-  static Offset mouthOf(Rect stored) => Offset(viewBay(stored).center.dx, roadFor(stored));
+  static Offset mouthOf(Rect stored) =>
+      Offset(viewBay(stored).center.dx, roadFor(stored));
 
   /// From the entry gate to the bay centre.
   static List<Offset> approach(Rect stored) {
@@ -202,9 +216,11 @@ class SimulationEngine {
 
   int get movers => vehicles.where(_moving).length;
 
-  int get parkedCount => vehicles.where((item) => item.motion == SimMotion.parked).length;
+  int get parkedCount =>
+      vehicles.where((item) => item.motion == SimMotion.parked).length;
 
-  int get rejectedCount => vehicles.where((item) => item.motion == SimMotion.rejected).length;
+  int get rejectedCount =>
+      vehicles.where((item) => item.motion == SimMotion.rejected).length;
 
   bool isClaimed(String code) => _claimed.contains(code);
 
@@ -216,11 +232,16 @@ class SimulationEngine {
     }
   }
 
-  void pause() => paused = true;
+  void pause() {
+    if (!running || paused) return;
+    paused = true;
+    record('Simulation paused.', SimLogKind.control);
+  }
 
   void resume() {
-    if (running) {
+    if (running && paused) {
       paused = false;
+      record('Simulation resumed.', SimLogKind.control);
     }
   }
 
@@ -229,7 +250,9 @@ class SimulationEngine {
     sensors.clear();
     _claimed.clear();
     _zoneHolder.clear();
-    log.clear();
+    timeline.clear();
+    _elapsed = 0;
+    _order = 0;
     gate = GatePhase.closed;
     gateOpen = 0;
     exitGate = GatePhase.closed;
@@ -247,7 +270,11 @@ class SimulationEngine {
     final total = count.clamp(1, 10);
     var booked = 0;
     for (var index = 0; index < total; index++) {
-      final authorized = total == 10 ? index < 8 : total == 5 ? index < 4 : true;
+      final authorized = total == 10
+          ? index < 8
+          : total == 5
+          ? index < 4
+          : true;
       if (authorized) {
         booked += 1;
       }
@@ -271,24 +298,32 @@ class SimulationEngine {
           vehicle.rejectReason = 'No suitable bay is free';
         }
       } else {
-        vehicle.rejectReason = index.isEven ? 'Booking token already used' : 'Booking window has expired';
+        vehicle.rejectReason = index.isEven
+            ? 'Booking token already used'
+            : 'Booking window has expired';
       }
       vehicles.add(vehicle);
     }
     for (final offer in _offers.where((item) => item.maintenance)) {
       sensors[offer.code] = SimSensor.sensorError;
     }
-    _note('Queued $total preview vehicles. $booked carry a booking. ${total - booked} do not.');
+    _note(
+      'Queued $total preview vehicles. $booked carry a booking. ${total - booked} do not.',
+    );
   }
 
   /// Local preview only: assign a turned-away vehicle to a bay.
   bool register(String vehicleId, String slotCode) {
     final vehicle = vehicles.where((item) => item.id == vehicleId).firstOrNull;
     final offer = _offers.where((item) => item.code == slotCode).firstOrNull;
-    if (vehicle == null || vehicle.motion != SimMotion.rejected || offer == null) {
+    if (vehicle == null ||
+        vehicle.motion != SimMotion.rejected ||
+        offer == null) {
       return false;
     }
-    if (!offer.selectable || offer.bike != vehicle.bike || _claimed.contains(slotCode)) {
+    if (!offer.selectable ||
+        offer.bike != vehicle.bike ||
+        _claimed.contains(slotCode)) {
       return false;
     }
     _claimed.add(slotCode);
@@ -296,17 +331,25 @@ class SimulationEngine {
     vehicle.tokenValid = true;
     vehicle.rejectReason = null;
     _requeue(vehicle);
-    _note('${vehicle.plate} was registered for $slotCode and returns to the queue.');
+    _note(
+      '${vehicle.plate} was registered for $slotCode and returns to the queue.',
+    );
     return true;
   }
 
   /// Sends a parked vehicle out. The caller confirms the exit with the server first.
   void beginExit(String vehicleId) {
-    final vehicle = vehicles.where((item) => item.id == vehicleId && item.motion == SimMotion.parked).firstOrNull;
+    final vehicle = vehicles
+        .where(
+          (item) => item.id == vehicleId && item.motion == SimMotion.parked,
+        )
+        .firstOrNull;
     if (vehicle == null) {
       return;
     }
-    final offer = _offers.where((item) => item.code == vehicle.slotCode).firstOrNull;
+    final offer = _offers
+        .where((item) => item.code == vehicle.slotCode)
+        .firstOrNull;
     if (offer == null) {
       return;
     }
@@ -322,12 +365,19 @@ class SimulationEngine {
     if (!running || paused) {
       return;
     }
+    if (!dt.isFinite || dt <= 0) return;
     final scaled = dt * speed;
+    _elapsed += scaled;
     _advanceEntryGate(scaled);
     _advanceExitGate(scaled);
     _handleFront(scaled);
-    final ordered = vehicles.where((item) => !item.offstage && item.motion != SimMotion.completed).toList()
-      ..sort((a, b) => a.order.compareTo(b.order));
+    final ordered =
+        vehicles
+            .where(
+              (item) => !item.offstage && item.motion != SimMotion.completed,
+            )
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order));
     for (final vehicle in ordered) {
       _move(vehicle, scaled);
     }
@@ -365,10 +415,10 @@ class SimulationEngine {
 
   void acceptFromServer(String id, String slotCode, String sessionId) {
     final vehicle = vehicles.where((item) => item.id == id).firstOrNull;
-    if (vehicle == null) {
+    if (vehicle == null || slotCode.isEmpty || sessionId.isEmpty) {
       return;
     }
-    if (vehicle.slotCode != null && vehicle.slotCode != slotCode) {
+    if (vehicle.serverAccepted && vehicle.slotCode != slotCode) {
       _release(vehicle.slotCode);
     }
     vehicle.slotCode = slotCode;
@@ -384,7 +434,9 @@ class SimulationEngine {
 
   void rejectFromServer(String id, String reason) {
     final vehicle = vehicles.where((item) => item.id == id).firstOrNull;
-    if (vehicle == null || vehicle.motion == SimMotion.parked || _moving(vehicle)) {
+    if (vehicle == null ||
+        vehicle.motion == SimMotion.parked ||
+        _moving(vehicle)) {
       return;
     }
     _turnAway(vehicle, reason);
@@ -404,11 +456,19 @@ class SimulationEngine {
       return;
     }
     final existing = vehicles.where((item) => item.id == id).firstOrNull;
-    if (existing != null && (_moving(existing) || existing.motion == SimMotion.parked)) {
-      existing.sessionId ??= sessionId;
+    if (existing != null &&
+        existing.sessionId == sessionId &&
+        (existing.motion == SimMotion.exiting ||
+            existing.motion == SimMotion.completed)) {
       return;
     }
-    final vehicle = existing ??
+    if (existing?.slotCode != null &&
+        existing!.slotCode != slotCode &&
+        existing.serverAccepted) {
+      _release(existing.slotCode);
+    }
+    final vehicle =
+        existing ??
         SimVehicle(
           id: id,
           plate: plate,
@@ -427,8 +487,11 @@ class SimulationEngine {
     vehicle.parkRecorded = true;
     vehicle.offstage = false;
     vehicle.position = viewBay(offer.stored).center;
-    vehicle.angle = roadFor(offer.stored) < viewBay(offer.stored).center.dy ? math.pi / 2 : -math.pi / 2;
+    vehicle.angle = roadFor(offer.stored) < viewBay(offer.stored).center.dy
+        ? math.pi / 2
+        : -math.pi / 2;
     vehicle.route = const [];
+    _releaseAllZones(vehicle);
     _claimed.add(slotCode);
     sensors[slotCode] = SimSensor.occupied;
     if (existing == null) {
@@ -444,7 +507,9 @@ class SimulationEngine {
       return;
     }
     final code = vehicle.slotCode;
-    if (code != null && !vehicle.bayCleared) {
+    if (code != null &&
+        !vehicle.exitRecorded &&
+        (vehicle.serverAccepted || !awaitServer)) {
       _release(code);
       sensors.remove(code);
     }
@@ -454,20 +519,41 @@ class SimulationEngine {
   }
 
   void dropRejected(String plate) {
-    vehicles.removeWhere((item) => item.plate == plate && item.motion == SimMotion.rejected);
+    vehicles.removeWhere(
+      (item) => item.plate == plate && item.motion == SimMotion.rejected,
+    );
+  }
+
+  void confirmExit(String id) {
+    final vehicle = vehicles.where((item) => item.id == id).firstOrNull;
+    if (vehicle == null || vehicle.exitRecorded) return;
+    vehicle.exitRecorded = true;
+    _release(vehicle.slotCode);
   }
 
   // Queue and gate.
 
   List<SimVehicle> _waiting() {
     return vehicles
-        .where((item) => item.motion == SimMotion.queued || item.motion == SimMotion.verifying || item.motion == SimMotion.authorized)
+        .where(
+          (item) =>
+              item.motion == SimMotion.queued ||
+              item.motion == SimMotion.verifying ||
+              item.motion == SimMotion.authorized,
+        )
         .toList()
       ..sort((a, b) => a.queueIndex.compareTo(b.queueIndex));
   }
 
   Offset _arrivalPoint() {
-    final offstageLeft = vehicles.where((item) => !item.offstage && item.position.dx < 0 && item.position.dy == laneY).length;
+    final offstageLeft = vehicles
+        .where(
+          (item) =>
+              !item.offstage &&
+              item.position.dx < 0 &&
+              item.position.dy == laneY,
+        )
+        .length;
     return Offset(-40 - offstageLeft * queueGap, laneY);
   }
 
@@ -494,8 +580,12 @@ class SimulationEngine {
       }
       _decide(front);
     }
-    if (front.motion == SimMotion.authorized && gate == GatePhase.open && gateOpen >= 1) {
-      final offer = _offers.where((item) => item.code == front.slotCode).firstOrNull;
+    if (front.motion == SimMotion.authorized &&
+        gate == GatePhase.open &&
+        gateOpen >= 1) {
+      final offer = _offers
+          .where((item) => item.code == front.slotCode)
+          .firstOrNull;
       if (offer == null) {
         // The server already assigned this bay; wait at the open gate until the layout shows it.
         return;
@@ -519,7 +609,13 @@ class SimulationEngine {
       return;
     }
     if (!vehicle.tokenValid || vehicle.slotCode == null) {
-      _turnAway(vehicle, vehicle.rejectReason ?? (vehicle.tokenValid ? 'No suitable bay is free' : 'No valid booking token'));
+      _turnAway(
+        vehicle,
+        vehicle.rejectReason ??
+            (vehicle.tokenValid
+                ? 'No suitable bay is free'
+                : 'No valid booking token'),
+      );
       return;
     }
     vehicle.motion = SimMotion.authorized;
@@ -527,13 +623,16 @@ class SimulationEngine {
   }
 
   void _turnAway(SimVehicle vehicle, String reason) {
+    if (vehicle.serverAccepted || !awaitServer) _release(vehicle.slotCode);
     vehicle.motion = SimMotion.rejected;
     vehicle.rejectReason = reason;
     vehicle.serverAccepted = false;
     vehicle.requeue = false;
-    _release(vehicle.slotCode);
     vehicle.slotCode = null;
-    vehicle.route = [Offset(vehicle.position.dx, vehicle.position.dy), Offset(vehicle.position.dx, -40)];
+    vehicle.route = [
+      Offset(vehicle.position.dx, vehicle.position.dy),
+      Offset(vehicle.position.dx, -40),
+    ];
     vehicle.leg = 0;
     vehicle.reverseLegs = 0;
     _compact();
@@ -572,8 +671,11 @@ class SimulationEngine {
     final wantsOpen = vehicles.any(
       (item) =>
           !item.offstage &&
-          ((item.motion == SimMotion.authorized && (item.position - queueMark(0)).distance < 0.5) ||
-              (item.motion == SimMotion.entering && item.position.dx < entryGateX + 30 && item.position.dx > entryGateX - 40)),
+          ((item.motion == SimMotion.authorized &&
+                  (item.position - queueMark(0)).distance < 0.5) ||
+              (item.motion == SimMotion.entering &&
+                  item.position.dx < entryGateX + 30 &&
+                  item.position.dx > entryGateX - 40)),
     );
     if (wantsOpen) {
       gateOpen = (gateOpen + scaled / _gateTime).clamp(0.0, 1.0);
@@ -612,7 +714,9 @@ class SimulationEngine {
   }
 
   bool _onRoad(SimVehicle vehicle) {
-    return !vehicle.offstage && vehicle.motion != SimMotion.parked && vehicle.motion != SimMotion.completed;
+    return !vehicle.offstage &&
+        vehicle.motion != SimMotion.parked &&
+        vehicle.motion != SimMotion.completed;
   }
 
   void _move(SimVehicle vehicle, double scaled) {
@@ -635,7 +739,9 @@ class SimulationEngine {
       }
       _claimZones(vehicle, next);
       final heading = delta.direction;
-      vehicle.angle = vehicle.leg < vehicle.reverseLegs ? heading + math.pi : heading;
+      vehicle.angle = vehicle.leg < vehicle.reverseLegs
+          ? heading + math.pi
+          : heading;
       vehicle.position = next;
       vehicle.travelled += step;
       budget -= step;
@@ -676,7 +782,9 @@ class SimulationEngine {
     if (_crosses(vehicle.position, next, entryGateX - 12) && gateOpen < 1) {
       return false;
     }
-    if (_crosses(vehicle.position, next, exitGateX - 12) && (vehicle.position.dy - laneY).abs() < 1 && exitGateOpen < 1) {
+    if (_crosses(vehicle.position, next, exitGateX - 12) &&
+        (vehicle.position.dy - laneY).abs() < 1 &&
+        exitGateOpen < 1) {
       return false;
     }
     for (final zone in _zones) {
@@ -691,7 +799,8 @@ class SimulationEngine {
     return true;
   }
 
-  bool _crosses(Offset from, Offset to, double lineX) => from.dx < lineX && to.dx >= lineX;
+  bool _crosses(Offset from, Offset to, double lineX) =>
+      from.dx < lineX && to.dx >= lineX;
 
   void _claimZones(SimVehicle vehicle, Offset next) {
     for (final zone in _zones) {
@@ -703,7 +812,8 @@ class SimulationEngine {
 
   void _releaseZones(SimVehicle vehicle) {
     for (final zone in _zones) {
-      if (_zoneHolder[zone.id] == vehicle.id && !zone.contains(vehicle.position)) {
+      if (_zoneHolder[zone.id] == vehicle.id &&
+          !zone.contains(vehicle.position)) {
         _zoneHolder.remove(zone.id);
       }
     }
@@ -714,14 +824,20 @@ class SimulationEngine {
   }
 
   void _afterLeg(SimVehicle vehicle) {
-    if (vehicle.motion == SimMotion.exiting && vehicle.leg == vehicle.reverseLegs && !vehicle.bayCleared) {
+    if (vehicle.motion == SimMotion.exiting &&
+        vehicle.leg == vehicle.reverseLegs &&
+        !vehicle.bayCleared) {
       vehicle.bayCleared = true;
       final code = vehicle.slotCode;
       if (code != null) {
         sensors[code] = SimSensor.empty;
-        _release(code);
+        if (!awaitServer) _release(code);
       }
-      _note('${vehicle.plate} cleared $code. The bay sensor reads empty.');
+      _note(
+        awaitServer
+            ? '${vehicle.plate} backed out of $code. The bay remains held.'
+            : '${vehicle.plate} cleared $code. The bay sensor reads empty.',
+      );
     }
   }
 
@@ -757,7 +873,11 @@ class SimulationEngine {
           sensors[code] = SimSensor.occupied;
         }
         _releaseAllZones(vehicle);
-        _note('${vehicle.plate} parked in $code. The bay sensor reads occupied.');
+        _note(
+          awaitServer
+              ? '${vehicle.plate} reached $code.'
+              : '${vehicle.plate} parked in $code. The bay sensor reads occupied.',
+        );
       case SimMotion.exiting:
         vehicle.motion = SimMotion.completed;
         vehicle.offstage = true;
@@ -778,7 +898,12 @@ class SimulationEngine {
   }
 
   void _measureSpacing() {
-    final road = vehicles.where((item) => _onRoad(item) && item.position.dx > -20 && item.position.dy > -20).toList();
+    final road = vehicles
+        .where(
+          (item) =>
+              _onRoad(item) && item.position.dx > -20 && item.position.dy > -20,
+        )
+        .toList();
     for (var a = 0; a < road.length; a++) {
       for (var b = a + 1; b < road.length; b++) {
         final distance = (road[a].position - road[b].position).distance;
@@ -790,7 +915,11 @@ class SimulationEngine {
   }
 
   void _prune() {
-    final done = vehicles.where((item) => item.motion == SimMotion.completed && item.exitRecorded).toList();
+    final done = vehicles
+        .where(
+          (item) => item.motion == SimMotion.completed && item.exitRecorded,
+        )
+        .toList();
     if (done.length > 20) {
       for (final item in done.take(done.length - 20)) {
         vehicles.remove(item);
@@ -802,7 +931,9 @@ class SimulationEngine {
 
   String? _claim(bool bike) {
     for (final offer in _offers) {
-      if (offer.bike == bike && offer.selectable && !_claimed.contains(offer.code)) {
+      if (offer.bike == bike &&
+          offer.selectable &&
+          !_claimed.contains(offer.code)) {
         _claimed.add(offer.code);
         return offer.code;
       }
@@ -828,10 +959,17 @@ class SimulationEngine {
     return zones.values.toList();
   }
 
-  void _note(String message) {
-    log.insert(0, message);
-    if (log.length > 30) {
-      log.removeLast();
+  void _note(String message) => record(message, SimLogKind.movement);
+
+  void record(String message, SimLogKind kind) {
+    timeline.insert(0, (
+      id: _nextLogId++,
+      elapsed: Duration(milliseconds: (_elapsed * 1000).round()),
+      message: message,
+      kind: kind,
+    ));
+    if (timeline.length > 30) {
+      timeline.removeLast();
     }
   }
 }
