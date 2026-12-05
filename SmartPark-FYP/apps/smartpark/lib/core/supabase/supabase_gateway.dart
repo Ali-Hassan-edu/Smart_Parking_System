@@ -19,7 +19,16 @@ abstract final class SupabaseGateway {
     return client;
   }
 
-  static Future<T> guard<T>(Future<T> Function() action) async {
+  /// Bumped by every call that may change data and by live database changes.
+  /// Cached reads (see staffRows) are only reused within one generation.
+  static int changeGeneration = 0;
+
+  static void markChanged() => changeGeneration++;
+
+  /// Runs a Supabase call and maps its errors. Pass [read] for calls that only
+  /// read, so they do not invalidate cached rows.
+  static Future<T> guard<T>(Future<T> Function() action, {bool read = false}) async {
+    if (!read) markChanged();
     try {
       return await action();
     } on ApiException {

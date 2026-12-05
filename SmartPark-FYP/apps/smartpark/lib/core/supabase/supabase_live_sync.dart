@@ -91,6 +91,7 @@ class SupabaseLiveSync extends Notifier<String> {
 
   void _refresh() {
     if (!_disposed && _channel != null) {
+      SupabaseGateway.markChanged();
       ref.read(liveRevisionProvider.notifier).bump();
     }
   }

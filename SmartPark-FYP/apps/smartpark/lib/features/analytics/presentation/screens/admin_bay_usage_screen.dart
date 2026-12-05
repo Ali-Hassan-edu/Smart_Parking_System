@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
 import 'package:smartpark/core/theme/app_colors.dart';
@@ -103,12 +102,9 @@ class _AdminBayUsageScreenState extends State<AdminBayUsageScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       if (kind == 'PDF') {
-        await Printing.sharePdf(
-          bytes: await report.toPdf(),
-          filename: '${report.fileStem}.pdf',
-        );
+        await report.sharePdf();
       } else {
-        report.toExcel();
+        await report.toExcel();
       }
       messenger.showSnackBar(
         SnackBar(

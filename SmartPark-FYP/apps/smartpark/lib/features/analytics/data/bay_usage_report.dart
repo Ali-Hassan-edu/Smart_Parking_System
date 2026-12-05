@@ -394,7 +394,9 @@ class BayUsageReport {
 
   Future<Uint8List> toPdf() => document.toPdf();
 
-  List<int>? toExcel() => document.toExcel('$fileStem.xlsx');
+  Future<List<int>?> toExcel() => document.toExcel('$fileStem.xlsx');
+
+  Future<void> sharePdf() => document.sharePdf('$fileStem.pdf');
 
   static String percent(double value) => '${(value * 100).toStringAsFixed(1)}%';
 

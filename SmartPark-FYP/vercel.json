@@ -6,7 +6,19 @@
   "outputDirectory": "apps/smartpark/build/web",
   "headers": [
     {
-      "source": "/(index.html|flutter_service_worker.js|flutter_bootstrap.js|version.json)",
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
+      "source": "/canvaskit/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }]
+    },
+    {
+      "source": "/(icons/.*|favicon.png|manifest.json)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
+    },
+    {
+      "source": "/(index.html|flutter_service_worker.js|flutter_bootstrap.js|version.json|main.dart.js|main.dart.js_(.*).part.js)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ]

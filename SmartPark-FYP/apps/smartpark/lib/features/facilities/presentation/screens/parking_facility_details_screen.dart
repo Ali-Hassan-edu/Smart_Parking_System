@@ -41,7 +41,7 @@ class ParkingFacilityDetailsScreen extends ConsumerWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: Image.asset(
-              'assets/images/facilities/smartpark_central.png',
+              'assets/images/facilities/smartpark_central.jpg',
               height: 180,
               width: double.infinity,
               fit: BoxFit.cover,

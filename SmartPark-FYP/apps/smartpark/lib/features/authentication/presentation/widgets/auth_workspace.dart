@@ -220,7 +220,7 @@ class _BackdropState extends State<_Backdrop>
             );
           },
           child: Image.asset(
-            'assets/images/facilities/smartpark_central.png',
+            'assets/images/facilities/smartpark_central.jpg',
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),

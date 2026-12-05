@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 import 'package:smartpark/core/network/api_exception.dart';
 import 'package:smartpark/core/supabase/staff_operations.dart';
 import 'package:smartpark/core/supabase/staff_queries.dart';
@@ -247,7 +246,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     });
     try {
       final document = await _document();
-      await Printing.sharePdf(bytes: await document.toPdf(), filename: '$_fileStem.pdf');
+      await document.sharePdf('$_fileStem.pdf');
       if (mounted) setState(() => _message = 'PDF export opened.');
     } on ApiException catch (error) {
       if (mounted) setState(() => _message = error.message);
@@ -266,7 +265,7 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
     });
     try {
       final document = await _document();
-      document.toExcel('$_fileStem.xlsx');
+      await document.toExcel('$_fileStem.xlsx');
       if (mounted) setState(() => _message = 'Excel export downloaded.');
     } on ApiException catch (error) {
       if (mounted) setState(() => _message = error.message);

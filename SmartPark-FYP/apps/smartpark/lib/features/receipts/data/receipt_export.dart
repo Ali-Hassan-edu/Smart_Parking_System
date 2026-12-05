@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:printing/printing.dart';
+import 'package:printing/printing.dart' deferred as printing;
 
 class ReceiptExport {
   const ReceiptExport();
@@ -21,7 +21,8 @@ class ReceiptExport {
   Future<bool> save(Uint8List bytes, String filename) async {
     if (kIsWeb) {
       // Printing's web implementation downloads the bytes as a named PDF.
-      return Printing.sharePdf(bytes: bytes, filename: filename);
+      await printing.loadLibrary();
+      return printing.Printing.sharePdf(bytes: bytes, filename: filename);
     }
     return await _channel.invokeMethod<bool>('savePdf', {
           'bytes': bytes,
@@ -30,8 +31,9 @@ class ReceiptExport {
         false;
   }
 
-  Future<bool> share(Uint8List bytes, String filename, {Rect? bounds}) {
-    return Printing.sharePdf(
+  Future<bool> share(Uint8List bytes, String filename, {Rect? bounds}) async {
+    await printing.loadLibrary();
+    return printing.Printing.sharePdf(
       bytes: bytes,
       filename: filename,
       bounds: bounds,
