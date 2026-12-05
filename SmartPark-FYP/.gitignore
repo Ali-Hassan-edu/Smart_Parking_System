@@ -63,3 +63,6 @@ backend/coverage/
 .env
 *.env.local
 apps/smartpark/dart_defines.json
+
+# Flutter SDK downloaded by the Vercel build
+/.flutter-sdk/
